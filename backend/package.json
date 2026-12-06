@@ -1,0 +1,12 @@
+
+{
+  "name": "smart-rent-backend",
+  "version": "1.0.0",
+  "description": "Backend for Smart Rent Rental Property Management System",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  }
+}
