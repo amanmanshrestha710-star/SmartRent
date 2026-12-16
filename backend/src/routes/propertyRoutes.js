@@ -9,16 +9,50 @@ import {
   removeProperty
 } from "../controllers/propertyController.js";
 
+import {
+  protect,
+  authorize
+} from "../middleware/authMiddleware.js";
+
 const router = express.Router();
 
-router.get("/", getProperties);
+// Only logged-in users can view properties
+router.get(
+  "/",
+  protect,
+  authorize("tenant", "landlord", "admin"),
+  getProperties
+);
 
-router.get("/:id", getProperty);
+router.get(
+  "/:id",
+  protect,
+  authorize("tenant", "landlord", "admin"),
+  getProperty
+);
 
-router.post("/", createProperty);
+// Only landlords and admins can create properties
+router.post(
+  "/",
+  protect,
+  authorize("landlord", "admin"),
+  createProperty
+);
 
-router.put("/:id", editProperty);
+// Only landlords and admins can update properties
+router.put(
+  "/:id",
+  protect,
+  authorize("landlord", "admin"),
+  editProperty
+);
 
-router.delete("/:id", removeProperty);
+// Only landlords and admins can delete properties
+router.delete(
+  "/:id",
+  protect,
+  authorize("landlord", "admin"),
+  removeProperty
+);
 
 export default router;

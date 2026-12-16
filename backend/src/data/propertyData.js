@@ -20,22 +20,30 @@ export const getPropertyById = async (id) => {
   return result.rows[0];
 };
 
-// Add a new property
+// Add a new property with landlord ownership
 export const addProperty = async (property) => {
   const {
     title,
     location,
     price,
     bedrooms,
-    description
+    description,
+    owner_id
   } = property;
 
   const result = await pool.query(
     `INSERT INTO properties
-    (title, location, price, bedrooms, description)
-    VALUES ($1, $2, $3, $4, $5)
+    (title, location, price, bedrooms, description, owner_id)
+    VALUES ($1, $2, $3, $4, $5, $6)
     RETURNING *`,
-    [title, location, price, bedrooms, description || ""]
+    [
+      title,
+      location,
+      price,
+      bedrooms,
+      description || "",
+      owner_id
+    ]
   );
 
   return result.rows[0];

@@ -64,8 +64,10 @@ export const createProperty = async (req, res, next) => {
     } = req.body;
 
     if (
-      !title ||
-      !location ||
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof location !== "string" ||
+      !location.trim() ||
       price === undefined ||
       bedrooms === undefined
     ) {
@@ -84,16 +86,18 @@ export const createProperty = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Enter a positive price and a valid bedroom number"
+        message: "Enter a positive price and valid bedroom number"
       });
     }
 
     const newProperty = await addProperty({
-      title,
-      location,
+      title: title.trim(),
+      location: location.trim(),
       price,
       bedrooms,
-      description: description || ""
+      description:
+        typeof description === "string" ? description.trim() : "",
+      owner_id: req.user.id
     });
 
     res.status(201).json({
@@ -118,6 +122,26 @@ export const editProperty = async (req, res, next) => {
       });
     }
 
+    const property = await getPropertyById(id);
+
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: "Property not found"
+      });
+    }
+
+    // Landlords can only update their own properties
+    if (
+      req.user.role === "landlord" &&
+      Number(property.owner_id) !== Number(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only update your own properties"
+      });
+    }
+
     const allowedFields = [
       "title",
       "location",
@@ -137,6 +161,28 @@ export const editProperty = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Provide valid property fields to update"
+      });
+    }
+
+    if (
+      req.body.title !== undefined &&
+      (typeof req.body.title !== "string" ||
+        !req.body.title.trim())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Title must be a non-empty string"
+      });
+    }
+
+    if (
+      req.body.location !== undefined &&
+      (typeof req.body.location !== "string" ||
+        !req.body.location.trim())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Location must be a non-empty string"
       });
     }
 
@@ -173,14 +219,17 @@ export const editProperty = async (req, res, next) => {
       });
     }
 
-    const updatedProperty = await updateProperty(id, req.body);
+    const updateData = { ...req.body };
 
-    if (!updatedProperty) {
-      return res.status(404).json({
-        success: false,
-        message: "Property not found"
-      });
+    if (updateData.title !== undefined) {
+      updateData.title = updateData.title.trim();
     }
+
+    if (updateData.location !== undefined) {
+      updateData.location = updateData.location.trim();
+    }
+
+    const updatedProperty = await updateProperty(id, updateData);
 
     res.status(200).json({
       success: true,
@@ -204,14 +253,27 @@ export const removeProperty = async (req, res, next) => {
       });
     }
 
-    const deletedProperty = await deleteProperty(id);
+    const property = await getPropertyById(id);
 
-    if (!deletedProperty) {
+    if (!property) {
       return res.status(404).json({
         success: false,
         message: "Property not found"
       });
     }
+
+    // Landlords can only delete their own properties
+    if (
+      req.user.role === "landlord" &&
+      Number(property.owner_id) !== Number(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only delete your own properties"
+      });
+    }
+
+    const deletedProperty = await deleteProperty(id);
 
     res.status(200).json({
       success: true,
