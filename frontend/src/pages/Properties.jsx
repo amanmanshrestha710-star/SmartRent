@@ -12,6 +12,7 @@ export default function Properties() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [editingId, setEditingId] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const emptyForm = {
     title: "",
@@ -23,8 +24,21 @@ export default function Properties() {
 
   const [form, setForm] = useState(emptyForm);
 
-  const isLandlord = user?.role === "landlord" ||
-    user?.role === "admin";
+  const isLandlord =
+    user?.role === "landlord" || user?.role === "admin";
+
+  // Search properties by title, location or description
+  const filteredProperties = properties.filter((property) => {
+    const search = searchTerm.trim().toLowerCase();
+
+    if (!search) return true;
+
+    return (
+      property.title?.toLowerCase().includes(search) ||
+      property.location?.toLowerCase().includes(search) ||
+      property.description?.toLowerCase().includes(search)
+    );
+  });
 
   const loadData = async () => {
     try {
@@ -48,7 +62,9 @@ export default function Properties() {
       }
 
       if (!propertyResponse.ok) {
-        throw new Error(propertyData.message || "Unable to load properties");
+        throw new Error(
+          propertyData.message || "Unable to load properties"
+        );
       }
 
       setUser(userData.user);
@@ -111,6 +127,7 @@ export default function Properties() {
 
   const startEdit = (property) => {
     setEditingId(property.id);
+
     setForm({
       title: property.title,
       location: property.location,
@@ -128,7 +145,9 @@ export default function Properties() {
   };
 
   const deleteProperty = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this property?")) {
+    if (
+      !window.confirm("Are you sure you want to delete this property?")
+    ) {
       return;
     }
 
@@ -160,7 +179,11 @@ export default function Properties() {
   };
 
   if (loading) {
-    return <div className="p-12 text-center">Loading properties...</div>;
+    return (
+      <div className="p-12 text-center">
+        Loading properties...
+      </div>
+    );
   }
 
   return (
@@ -193,7 +216,10 @@ export default function Properties() {
               {editingId ? "Update Property" : "Add New Property"}
             </h2>
 
-            <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
+            <form
+              onSubmit={handleSubmit}
+              className="grid gap-4 md:grid-cols-2"
+            >
               <input
                 name="title"
                 value={form.title}
@@ -266,15 +292,59 @@ export default function Properties() {
           </div>
         )}
 
-        <h2 className="mb-5 text-2xl font-bold">Available Properties</h2>
+        <div className="mb-6">
+          <h2 className="mb-4 text-2xl font-bold">
+            Available Properties
+          </h2>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search by property title, location or description..."
+              aria-label="Search properties"
+              className="w-full rounded-lg border border-slate-300 bg-white p-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="rounded-lg border border-slate-300 px-5 py-3 hover:bg-slate-100"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <p className="mt-3 text-sm text-slate-500">
+            Showing {filteredProperties.length} of {properties.length} properties
+          </p>
+        </div>
 
         {properties.length === 0 ? (
           <p className="rounded-xl bg-white p-8 text-slate-600">
             No properties found.
           </p>
+        ) : filteredProperties.length === 0 ? (
+          <div className="rounded-xl bg-white p-8 text-center">
+            <h3 className="mb-2 text-lg font-semibold text-slate-800">
+              No matching properties
+            </h3>
+            <p className="text-slate-600">
+              Try searching with another property title or location.
+            </p>
+            <button
+              onClick={() => setSearchTerm("")}
+              className="mt-4 rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700"
+            >
+              Show all properties
+            </button>
+          </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {properties.map((property) => (
+            {filteredProperties.map((property) => (
               <div
                 key={property.id}
                 className="rounded-xl border bg-white p-6 shadow-sm"
