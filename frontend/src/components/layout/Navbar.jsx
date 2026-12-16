@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
@@ -14,9 +14,26 @@ const links = [
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Re-render Navbar whenever the route changes.
-  useLocation();
+  // Scroll to the requested homepage section after navigation.
+  useEffect(() => {
+  if (location.hash) {
+    const sectionId = location.hash.substring(1);
+
+    requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+  } else {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+}, [location.pathname, location.hash]);
 
   const isLoggedIn = Boolean(
     localStorage.getItem("token") ||
@@ -30,13 +47,17 @@ export default function Navbar() {
     navigate("/login", { replace: true });
   };
 
+  const handleNavigation = () => {
+    setOpen(false);
+  };
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <Container className="flex h-16 items-center justify-between">
-
         {/* Logo */}
         <Link
           to="/"
+          onClick={handleNavigation}
           className="flex items-center gap-2 text-xl font-bold text-brand-800"
         >
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-700 text-sm text-white">
@@ -51,7 +72,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               to={link.href}
-              className="text-slate-600 hover:text-brand-800"
+              className="text-slate-600 transition-colors hover:text-brand-800"
             >
               {link.label}
             </Link>
@@ -98,12 +119,11 @@ export default function Navbar() {
       {open && (
         <div className="border-t border-slate-200 bg-white md:hidden">
           <Container className="flex flex-col gap-1 py-3">
-
             {links.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
-                onClick={() => setOpen(false)}
+                onClick={handleNavigation}
                 className="rounded-lg px-3 py-3 text-slate-700 hover:bg-slate-100"
               >
                 {link.label}
@@ -116,7 +136,7 @@ export default function Navbar() {
                   <Button
                     as={Link}
                     to="/dashboard"
-                    onClick={() => setOpen(false)}
+                    onClick={handleNavigation}
                     variant="outline"
                   >
                     Dashboard
@@ -132,7 +152,7 @@ export default function Navbar() {
                     as={Link}
                     to="/login"
                     variant="outline"
-                    onClick={() => setOpen(false)}
+                    onClick={handleNavigation}
                   >
                     Log in
                   </Button>
@@ -140,7 +160,7 @@ export default function Navbar() {
                   <Button
                     as={Link}
                     to="/register"
-                    onClick={() => setOpen(false)}
+                    onClick={handleNavigation}
                   >
                     Register
                   </Button>
