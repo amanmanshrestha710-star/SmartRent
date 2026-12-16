@@ -12,7 +12,11 @@ export default function Properties() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [editingId, setEditingId] = useState(null);
+
   const [searchTerm, setSearchTerm] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [bedroomsFilter, setBedroomsFilter] = useState("");
 
   const emptyForm = {
     title: "",
@@ -27,18 +31,42 @@ export default function Properties() {
   const isLandlord =
     user?.role === "landlord" || user?.role === "admin";
 
-  // Search properties by title, location or description
+  // Search and filter properties
   const filteredProperties = properties.filter((property) => {
     const search = searchTerm.trim().toLowerCase();
+    const price = Number(property.price);
+    const bedrooms = Number(property.bedrooms);
 
-    if (!search) return true;
-
-    return (
+    const matchesSearch =
+      !search ||
       property.title?.toLowerCase().includes(search) ||
       property.location?.toLowerCase().includes(search) ||
-      property.description?.toLowerCase().includes(search)
+      property.description?.toLowerCase().includes(search);
+
+    const matchesMinPrice =
+      minPrice === "" || price >= Number(minPrice);
+
+    const matchesMaxPrice =
+      maxPrice === "" || price <= Number(maxPrice);
+
+    const matchesBedrooms =
+      bedroomsFilter === "" ||
+      bedrooms === Number(bedroomsFilter);
+
+    return (
+      matchesSearch &&
+      matchesMinPrice &&
+      matchesMaxPrice &&
+      matchesBedrooms
     );
   });
+
+  const resetFilters = () => {
+    setSearchTerm("");
+    setMinPrice("");
+    setMaxPrice("");
+    setBedroomsFilter("");
+  };
 
   const loadData = async () => {
     try {
@@ -91,6 +119,16 @@ export default function Properties() {
     event.preventDefault();
     setError("");
     setMessage("");
+
+    if (
+      !Number.isFinite(Number(form.price)) ||
+      Number(form.price) <= 0 ||
+      !Number.isInteger(Number(form.bedrooms)) ||
+      Number(form.bedrooms) < 1
+    ) {
+      setError("Enter a valid rent and bedroom count.");
+      return;
+    }
 
     try {
       const url = editingId
@@ -242,6 +280,7 @@ export default function Properties() {
                 name="price"
                 type="number"
                 min="0.01"
+                step="0.01"
                 value={form.price}
                 onChange={handleChange}
                 placeholder="Monthly rent"
@@ -292,35 +331,95 @@ export default function Properties() {
           </div>
         )}
 
-        <div className="mb-6">
-          <h2 className="mb-4 text-2xl font-bold">
-            Available Properties
+        <div className="mb-6 rounded-xl border bg-white p-6 shadow-sm">
+          <h2 className="mb-5 text-2xl font-bold">
+            Find Your Property
           </h2>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Search by property title, location or description..."
-              aria-label="Search properties"
-              className="w-full rounded-lg border border-slate-300 bg-white p-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <label className="mb-2 block font-medium text-slate-700">
+                Search property
+              </label>
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search by title, location or description..."
+                className="w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-blue-500"
+              />
+            </div>
 
-            {searchTerm && (
+            <div>
+              <label className="mb-2 block font-medium text-slate-700">
+                Minimum monthly rent (Rs.)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={minPrice}
+                onChange={(event) => setMinPrice(event.target.value)}
+                placeholder="Minimum price"
+                className="w-full rounded-lg border border-slate-300 p-3"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block font-medium text-slate-700">
+                Maximum monthly rent (Rs.)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={maxPrice}
+                onChange={(event) => setMaxPrice(event.target.value)}
+                placeholder="Maximum price"
+                className="w-full rounded-lg border border-slate-300 p-3"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block font-medium text-slate-700">
+                Number of bedrooms
+              </label>
+              <select
+                value={bedroomsFilter}
+                onChange={(event) =>
+                  setBedroomsFilter(event.target.value)
+                }
+                className="w-full rounded-lg border border-slate-300 p-3"
+              >
+                <option value="">All bedrooms</option>
+                <option value="1">1 bedroom</option>
+                <option value="2">2 bedrooms</option>
+                <option value="3">3 bedrooms</option>
+                <option value="4">4 bedrooms</option>
+                <option value="5">5 bedrooms</option>
+              </select>
+            </div>
+
+            <div className="flex items-end">
               <button
                 type="button"
-                onClick={() => setSearchTerm("")}
-                className="rounded-lg border border-slate-300 px-5 py-3 hover:bg-slate-100"
+                onClick={resetFilters}
+                className="w-full rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-100"
               >
-                Clear
+                Reset Filters
               </button>
-            )}
+            </div>
           </div>
 
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-4 text-sm text-slate-500">
             Showing {filteredProperties.length} of {properties.length} properties
           </p>
+
+          {minPrice !== "" &&
+            maxPrice !== "" &&
+            Number(minPrice) > Number(maxPrice) && (
+              <p className="mt-3 text-sm text-red-600">
+                Minimum price cannot be greater than maximum price.
+              </p>
+            )}
         </div>
 
         {properties.length === 0 ? (
@@ -329,17 +428,17 @@ export default function Properties() {
           </p>
         ) : filteredProperties.length === 0 ? (
           <div className="rounded-xl bg-white p-8 text-center">
-            <h3 className="mb-2 text-lg font-semibold text-slate-800">
+            <h3 className="mb-2 text-lg font-semibold">
               No matching properties
             </h3>
             <p className="text-slate-600">
-              Try searching with another property title or location.
+              Try changing your search or filters.
             </p>
             <button
-              onClick={() => setSearchTerm("")}
-              className="mt-4 rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700"
+              onClick={resetFilters}
+              className="mt-4 rounded-lg bg-blue-600 px-5 py-2 text-white"
             >
-              Show all properties
+              Show All Properties
             </button>
           </div>
         ) : (
