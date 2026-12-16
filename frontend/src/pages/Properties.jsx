@@ -17,6 +17,7 @@ export default function Properties() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [bedroomsFilter, setBedroomsFilter] = useState("");
+  const [sortOrder, setSortOrder] = useState("default");
 
   const emptyForm = {
     title: "",
@@ -61,11 +62,34 @@ export default function Properties() {
     );
   });
 
+  // Sort filtered properties without changing original data
+  const sortedProperties = [...filteredProperties].sort(
+    (a, b) => {
+      if (sortOrder === "low-to-high") {
+        return Number(a.price) - Number(b.price);
+      }
+
+      if (sortOrder === "high-to-low") {
+        return Number(b.price) - Number(a.price);
+      }
+
+      if (sortOrder === "newest") {
+        return (
+          new Date(b.created_at || 0).getTime() -
+          new Date(a.created_at || 0).getTime()
+        );
+      }
+
+      return 0;
+    }
+  );
+
   const resetFilters = () => {
     setSearchTerm("");
     setMinPrice("");
     setMaxPrice("");
     setBedroomsFilter("");
+    setSortOrder("default");
   };
 
   const loadData = async () => {
@@ -398,6 +422,22 @@ export default function Properties() {
               </select>
             </div>
 
+            <div>
+              <label className="mb-2 block font-medium text-slate-700">
+                Sort properties
+              </label>
+              <select
+                value={sortOrder}
+                onChange={(event) => setSortOrder(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-3"
+              >
+                <option value="default">Default order</option>
+                <option value="low-to-high">Lowest rent first</option>
+                <option value="high-to-low">Highest rent first</option>
+                <option value="newest">Newest properties first</option>
+              </select>
+            </div>
+
             <div className="flex items-end">
               <button
                 type="button"
@@ -410,7 +450,7 @@ export default function Properties() {
           </div>
 
           <p className="mt-4 text-sm text-slate-500">
-            Showing {filteredProperties.length} of {properties.length} properties
+            Showing {sortedProperties.length} of {properties.length} properties
           </p>
 
           {minPrice !== "" &&
@@ -426,7 +466,7 @@ export default function Properties() {
           <p className="rounded-xl bg-white p-8 text-slate-600">
             No properties found.
           </p>
-        ) : filteredProperties.length === 0 ? (
+        ) : sortedProperties.length === 0 ? (
           <div className="rounded-xl bg-white p-8 text-center">
             <h3 className="mb-2 text-lg font-semibold">
               No matching properties
@@ -443,7 +483,7 @@ export default function Properties() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredProperties.map((property) => (
+            {sortedProperties.map((property) => (
               <div
                 key={property.id}
                 className="rounded-xl border bg-white p-6 shadow-sm"
