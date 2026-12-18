@@ -15,6 +15,7 @@ export default function Properties() {
 
   const [user, setUser] = useState(null);
   const [properties, setProperties] = useState([]);
+  const [favoriteIds, setFavoriteIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -124,6 +125,12 @@ export default function Properties() {
 
       setUser(userData.user);
       setProperties(propertyData.data || []);
+
+      const savedFavorites = JSON.parse(
+        localStorage.getItem(`smartRentFavorites_${userData.user.id}`) || "[]"
+      );
+
+      setFavoriteIds(savedFavorites);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -219,6 +226,19 @@ export default function Properties() {
     try {
       setError("");
       setMessage("");
+
+      const toggleFavorite = (propertyId) => {
+        const updatedFavorites = favoriteIds.includes(propertyId)
+          ? favoriteIds.filter((id) => id !== propertyId)
+          : [...favoriteIds, propertyId];
+
+        setFavoriteIds(updatedFavorites);
+
+        localStorage.setItem(
+          `smartRentFavorites_${user.id}`,
+          JSON.stringify(updatedFavorites)
+        );
+      };
 
       const response = await fetch(
         `http://localhost:5000/api/properties/${id}`,
@@ -560,12 +580,9 @@ export default function Properties() {
 
         {properties.length === 0 ? (
           <div className="rounded-3xl border border-[#E4E7DC] bg-white p-10 text-center shadow-sm">
-            <Link
-              to={`/properties/${property.id}`}
-              className="text-xl font-bold text-[#173F35] transition hover:text-[#557665]"
-            >
-              {property.title}
-            </Link>
+            <h3 className="text-xl font-bold text-[#173F35]">
+              No properties available yet
+            </h3>
             <p className="mt-2 text-[#748176]">
               New property listings will appear here.
             </p>
@@ -608,11 +625,28 @@ export default function Properties() {
                 </Link>
 
                 <div className="p-6">
-                  <div className="mb-4">
-                    <span className="rounded-full bg-[#E5EBDD] px-3 py-1 text-xs font-semibold text-[#315E4B]">
-                      Rental Property
-                    </span>
-                  </div>
+                 <div className="mb-4 flex items-center justify-between">
+                  <span className="rounded-full bg-[#E5EBDD] px-3 py-1 text-xs font-semibold text-[#315E4B]">
+                    Rental Property
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(property.id)}
+                    aria-label={
+                      favoriteIds.includes(property.id)
+                        ? "Remove from favourites"
+                      : "Add to favourites"
+              }
+              className={`rounded-full px-4 py-2 text-xl transition hover:scale-110 ${
+                favoriteIds.includes(property.id)
+                  ? "bg-red-50 text-red-500"
+                  : "bg-[#F1F3EC] text-[#748176]"
+              }`}
+            >
+              {favoriteIds.includes(property.id) ? "♥" : "♡"}
+            </button>
+          </div>
 
                   <h3 className="text-xl font-bold text-[#173F35]">
                     {property.title}
