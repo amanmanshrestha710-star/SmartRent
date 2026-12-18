@@ -24,7 +24,7 @@ export default function Properties() {
     location: "",
     price: "",
     bedrooms: "",
-    description: ""
+    description: "",
   };
 
   const [form, setForm] = useState(emptyForm);
@@ -32,7 +32,6 @@ export default function Properties() {
   const isLandlord =
     user?.role === "landlord" || user?.role === "admin";
 
-  // Search and filter properties
   const filteredProperties = properties.filter((property) => {
     const search = searchTerm.trim().toLowerCase();
     const price = Number(property.price);
@@ -62,27 +61,24 @@ export default function Properties() {
     );
   });
 
-  // Sort filtered properties without changing original data
-  const sortedProperties = [...filteredProperties].sort(
-    (a, b) => {
-      if (sortOrder === "low-to-high") {
-        return Number(a.price) - Number(b.price);
-      }
-
-      if (sortOrder === "high-to-low") {
-        return Number(b.price) - Number(a.price);
-      }
-
-      if (sortOrder === "newest") {
-        return (
-          new Date(b.created_at || 0).getTime() -
-          new Date(a.created_at || 0).getTime()
-        );
-      }
-
-      return 0;
+  const sortedProperties = [...filteredProperties].sort((a, b) => {
+    if (sortOrder === "low-to-high") {
+      return Number(a.price) - Number(b.price);
     }
-  );
+
+    if (sortOrder === "high-to-low") {
+      return Number(b.price) - Number(a.price);
+    }
+
+    if (sortOrder === "newest") {
+      return (
+        new Date(b.created_at || 0).getTime() -
+        new Date(a.created_at || 0).getTime()
+      );
+    }
+
+    return 0;
+  });
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -99,11 +95,11 @@ export default function Properties() {
 
       const [userResponse, propertyResponse] = await Promise.all([
         fetch("http://localhost:5000/api/auth/me", {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` },
         }),
         fetch("http://localhost:5000/api/properties", {
-          headers: { Authorization: `Bearer ${token}` }
-        })
+          headers: { Authorization: `Bearer ${token}` },
+        }),
       ]);
 
       const userData = await userResponse.json();
@@ -135,7 +131,7 @@ export default function Properties() {
   const handleChange = (event) => {
     setForm({
       ...form,
-      [event.target.name]: event.target.value
+      [event.target.name]: event.target.value,
     });
   };
 
@@ -163,13 +159,13 @@ export default function Properties() {
         method: editingId ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...form,
           price: Number(form.price),
-          bedrooms: Number(form.bedrooms)
-        })
+          bedrooms: Number(form.bedrooms),
+        }),
       });
 
       const data = await response.json();
@@ -195,7 +191,7 @@ export default function Properties() {
       location: property.location,
       price: property.price,
       bedrooms: property.bedrooms,
-      description: property.description || ""
+      description: property.description || "",
     });
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -222,8 +218,8 @@ export default function Properties() {
         {
           method: "DELETE",
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
@@ -240,112 +236,181 @@ export default function Properties() {
     }
   };
 
+  const inputClass =
+    "w-full rounded-xl border border-[#DDE3D8] bg-white px-4 py-3 text-sm text-[#173F35] outline-none transition placeholder:text-[#9AA69B] focus:border-[#557665] focus:ring-2 focus:ring-[#E5EBDD]";
+
   if (loading) {
     return (
-      <div className="p-12 text-center">
-        Loading properties...
+      <div className="flex min-h-[70vh] items-center justify-center bg-[#F7F5ED]">
+        <p className="font-medium text-[#315E4B]">
+          Loading properties...
+        </p>
       </div>
     );
   }
 
   return (
-    <section className="min-h-screen bg-slate-50 px-6 py-12">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-2 text-3xl font-bold text-slate-900">
-          Property Management
-        </h1>
+    <section className="min-h-screen bg-[#F7F5ED] px-5 py-10 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-7xl">
+        {/* Page heading */}
+        <header className="mb-9">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#557665]">
+            Smart Rent
+          </p>
 
-        <p className="mb-8 text-slate-600">
-          Welcome {user?.name}. Your role:{" "}
-          <strong className="capitalize">{user?.role}</strong>
-        </p>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-[#173F35] sm:text-4xl">
+                Explore Properties
+              </h1>
+              <p className="mt-2 text-[#748176]">
+                Welcome, {user?.name}. Find a property that feels like home.
+              </p>
+            </div>
 
+            <span className="rounded-full bg-[#E5EBDD] px-5 py-2 text-sm font-semibold capitalize text-[#315E4B]">
+              {user?.role} account
+            </span>
+          </div>
+        </header>
+
+        {/* Intro banner */}
+        <div className="mb-9 rounded-3xl bg-[#173F35] px-7 py-9 text-white shadow-sm sm:px-10">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#C6D9C8]">
+            Find your next home
+          </p>
+          <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
+            A better place to call home.
+          </h2>
+          <p className="mt-3 max-w-2xl leading-7 text-[#E0E9DF]">
+            Browse available rental properties, compare monthly rents,
+            and discover a space that suits your needs.
+          </p>
+        </div>
+
+        {/* Messages */}
         {error && (
-          <div className="mb-5 rounded-lg bg-red-100 p-4 text-red-700">
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
 
         {message && (
-          <div className="mb-5 rounded-lg bg-green-100 p-4 text-green-700">
+          <div className="mb-6 rounded-xl border border-[#C9DCCB] bg-[#EAF2E8] p-4 text-sm font-medium text-[#315E4B]">
             {message}
           </div>
         )}
 
+        {/* Add / Edit Property */}
         {isLandlord && (
-          <div className="mb-10 rounded-xl border bg-white p-6 shadow-sm">
-            <h2 className="mb-5 text-xl font-bold">
-              {editingId ? "Update Property" : "Add New Property"}
-            </h2>
+          <div className="mb-9 rounded-3xl border border-[#E4E7DC] bg-white p-6 shadow-sm sm:p-8">
+            <div className="mb-6">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#557665]">
+                Property Management
+              </p>
+              <h2 className="mt-2 text-2xl font-bold text-[#173F35]">
+                {editingId ? "Update Property" : "Add New Property"}
+              </h2>
+              <p className="mt-2 text-sm text-[#748176]">
+                {editingId
+                  ? "Update the information for your property."
+                  : "Share a property with people looking for their next home."}
+              </p>
+            </div>
 
             <form
               onSubmit={handleSubmit}
-              className="grid gap-4 md:grid-cols-2"
+              className="grid gap-5 md:grid-cols-2"
             >
-              <input
-                name="title"
-                value={form.title}
-                onChange={handleChange}
-                placeholder="Property title"
-                required
-                className="rounded-lg border p-3"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                  Property Title
+                </label>
+                <input
+                  name="title"
+                  value={form.title}
+                  onChange={handleChange}
+                  placeholder="e.g. Modern Family Apartment"
+                  required
+                  className={inputClass}
+                />
+              </div>
 
-              <input
-                name="location"
-                value={form.location}
-                onChange={handleChange}
-                placeholder="Location"
-                required
-                className="rounded-lg border p-3"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                  Location
+                </label>
+                <input
+                  name="location"
+                  value={form.location}
+                  onChange={handleChange}
+                  placeholder="Enter property location"
+                  required
+                  className={inputClass}
+                />
+              </div>
 
-              <input
-                name="price"
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={form.price}
-                onChange={handleChange}
-                placeholder="Monthly rent"
-                required
-                className="rounded-lg border p-3"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                  Monthly Rent (Rs.)
+                </label>
+                <input
+                  name="price"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={form.price}
+                  onChange={handleChange}
+                  placeholder="Enter monthly rent"
+                  required
+                  className={inputClass}
+                />
+              </div>
 
-              <input
-                name="bedrooms"
-                type="number"
-                min="1"
-                step="1"
-                value={form.bedrooms}
-                onChange={handleChange}
-                placeholder="Number of bedrooms"
-                required
-                className="rounded-lg border p-3"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                  Number of Bedrooms
+                </label>
+                <input
+                  name="bedrooms"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.bedrooms}
+                  onChange={handleChange}
+                  placeholder="Enter bedroom count"
+                  required
+                  className={inputClass}
+                />
+              </div>
 
-              <textarea
-                name="description"
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Property description"
-                className="rounded-lg border p-3 md:col-span-2"
-                rows="3"
-              />
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                  Property Description
+                </label>
+                <textarea
+                  name="description"
+                  value={form.description}
+                  onChange={handleChange}
+                  placeholder="Describe the property..."
+                  className={inputClass}
+                  rows="4"
+                />
+              </div>
 
-              <div className="flex gap-3 md:col-span-2">
+              <div className="flex flex-wrap gap-3 md:col-span-2">
                 <button
                   type="submit"
-                  className="rounded-lg bg-brand-700 px-6 py-3 font-semibold text-white hover:bg-brand-800"
+                  className="rounded-xl bg-[#173F35] px-7 py-3 font-semibold text-white transition hover:bg-[#315E4B]"
                 >
-                  {editingId ? "Update Property" : "Add Property"}
+                  {editingId ? "Save Changes" : "Add Property"}
                 </button>
 
                 {editingId && (
                   <button
                     type="button"
                     onClick={cancelEdit}
-                    className="rounded-lg border px-6 py-3"
+                    className="rounded-xl border border-[#DDE3D8] px-7 py-3 font-semibold text-[#315E4B] transition hover:bg-[#F7F5ED]"
                   >
                     Cancel
                   </button>
@@ -355,28 +420,34 @@ export default function Properties() {
           </div>
         )}
 
-        <div className="mb-6 rounded-xl border bg-white p-6 shadow-sm">
-          <h2 className="mb-5 text-2xl font-bold">
-            Find Your Property
-          </h2>
+        {/* Search and filters */}
+        <div className="mb-9 rounded-3xl border border-[#E4E7DC] bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-6">
+            <p className="text-sm font-bold uppercase tracking-wider text-[#557665]">
+              Find your match
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-[#173F35]">
+              Search Properties
+            </h2>
+          </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <label className="mb-2 block font-medium text-slate-700">
-                Search property
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div className="md:col-span-2 lg:col-span-4">
+              <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                Search by title, location or description
               </label>
               <input
                 type="search"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search by title, location or description..."
-                className="w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-blue-500"
+                placeholder="What kind of property are you looking for?"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block font-medium text-slate-700">
-                Minimum monthly rent (Rs.)
+              <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                Minimum Rent (Rs.)
               </label>
               <input
                 type="number"
@@ -384,13 +455,13 @@ export default function Properties() {
                 value={minPrice}
                 onChange={(event) => setMinPrice(event.target.value)}
                 placeholder="Minimum price"
-                className="w-full rounded-lg border border-slate-300 p-3"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block font-medium text-slate-700">
-                Maximum monthly rent (Rs.)
+              <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                Maximum Rent (Rs.)
               </label>
               <input
                 type="number"
@@ -398,20 +469,20 @@ export default function Properties() {
                 value={maxPrice}
                 onChange={(event) => setMaxPrice(event.target.value)}
                 placeholder="Maximum price"
-                className="w-full rounded-lg border border-slate-300 p-3"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block font-medium text-slate-700">
-                Number of bedrooms
+              <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                Bedrooms
               </label>
               <select
                 value={bedroomsFilter}
                 onChange={(event) =>
                   setBedroomsFilter(event.target.value)
                 }
-                className="w-full rounded-lg border border-slate-300 p-3"
+                className={inputClass}
               >
                 <option value="">All bedrooms</option>
                 <option value="1">1 bedroom</option>
@@ -423,13 +494,13 @@ export default function Properties() {
             </div>
 
             <div>
-              <label className="mb-2 block font-medium text-slate-700">
-                Sort properties
+              <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                Sort Properties
               </label>
               <select
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-3"
+                className={inputClass}
               >
                 <option value="default">Default order</option>
                 <option value="low-to-high">Lowest rent first</option>
@@ -438,45 +509,68 @@ export default function Properties() {
               </select>
             </div>
 
-            <div className="flex items-end">
+            <div className="flex items-end lg:col-span-4">
               <button
                 type="button"
                 onClick={resetFilters}
-                className="w-full rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-100"
+                className="w-full rounded-xl border border-[#DDE3D8] px-5 py-3 font-semibold text-[#315E4B] transition hover:bg-[#E5EBDD]"
               >
                 Reset Filters
               </button>
             </div>
           </div>
 
-          <p className="mt-4 text-sm text-slate-500">
-            Showing {sortedProperties.length} of {properties.length} properties
-          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF0E9] pt-5">
+            <p className="text-sm text-[#748176]">
+              Showing{" "}
+              <strong className="text-[#173F35]">
+                {sortedProperties.length}
+              </strong>{" "}
+              of {properties.length} properties
+            </p>
 
-          {minPrice !== "" &&
-            maxPrice !== "" &&
-            Number(minPrice) > Number(maxPrice) && (
-              <p className="mt-3 text-sm text-red-600">
-                Minimum price cannot be greater than maximum price.
-              </p>
-            )}
+            {minPrice !== "" &&
+              maxPrice !== "" &&
+              Number(minPrice) > Number(maxPrice) && (
+                <p className="text-sm text-red-600">
+                  Minimum rent cannot be greater than maximum rent.
+                </p>
+              )}
+          </div>
+        </div>
+
+        {/* Property listings */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wider text-[#557665]">
+              Discover
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-[#173F35]">
+              Available Properties
+            </h2>
+          </div>
         </div>
 
         {properties.length === 0 ? (
-          <p className="rounded-xl bg-white p-8 text-slate-600">
-            No properties found.
-          </p>
+          <div className="rounded-3xl border border-[#E4E7DC] bg-white p-10 text-center shadow-sm">
+            <h3 className="text-xl font-bold text-[#173F35]">
+              No properties available yet
+            </h3>
+            <p className="mt-2 text-[#748176]">
+              New property listings will appear here.
+            </p>
+          </div>
         ) : sortedProperties.length === 0 ? (
-          <div className="rounded-xl bg-white p-8 text-center">
-            <h3 className="mb-2 text-lg font-semibold">
+          <div className="rounded-3xl border border-[#E4E7DC] bg-white p-10 text-center shadow-sm">
+            <h3 className="text-xl font-bold text-[#173F35]">
               No matching properties
             </h3>
-            <p className="text-slate-600">
+            <p className="mt-2 text-[#748176]">
               Try changing your search or filters.
             </p>
             <button
               onClick={resetFilters}
-              className="mt-4 rounded-lg bg-blue-600 px-5 py-2 text-white"
+              className="mt-5 rounded-xl bg-[#173F35] px-6 py-3 font-semibold text-white transition hover:bg-[#315E4B]"
             >
               Show All Properties
             </button>
@@ -484,53 +578,82 @@ export default function Properties() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {sortedProperties.map((property) => (
-              <div
+              <article
                 key={property.id}
-                className="rounded-xl border bg-white p-6 shadow-sm"
+                className="group overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
-                <h3 className="mb-2 text-xl font-bold">
-                  {property.title}
-                </h3>
+                <div className="flex h-36 items-center justify-center bg-[#E5EBDD]">
+                  <span className="text-5xl text-[#557665]">⌂</span>
+                </div>
 
-                <p className="mb-2 text-slate-600">
-                  Location: {property.location}
-                </p>
+                <div className="p-6">
+                  <div className="mb-4">
+                    <span className="rounded-full bg-[#E5EBDD] px-3 py-1 text-xs font-semibold text-[#315E4B]">
+                      Rental Property
+                    </span>
+                  </div>
 
-                <p className="mb-2 font-semibold text-brand-700">
-                  Rs. {Number(property.price).toLocaleString()}
-                </p>
+                  <h3 className="text-xl font-bold text-[#173F35]">
+                    {property.title}
+                  </h3>
 
-                <p className="mb-2 text-slate-600">
-                  Bedrooms: {property.bedrooms}
-                </p>
+                  <p className="mt-2 flex items-center gap-2 text-sm text-[#748176]">
+                    <span>⌖</span>
+                    {property.location}
+                  </p>
 
-                <p className="mb-4 text-slate-600">
-                  {property.description}
-                </p>
-
-                {isLandlord &&
-                  (user?.role === "admin" ||
-                    Number(property.owner_id) === Number(user?.id)) && (
-                    <div className="flex gap-3 border-t pt-4">
-                      <button
-                        onClick={() => startEdit(property)}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-white"
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() => deleteProperty(property.id)}
-                        className="rounded-lg bg-red-600 px-4 py-2 text-white"
-                      >
-                        Delete
-                      </button>
+                  <div className="mt-5 flex items-center justify-between border-t border-[#EDF0E9] pt-5">
+                    <div>
+                      <p className="text-xs text-[#879087]">
+                        Monthly Rent
+                      </p>
+                      <p className="mt-1 text-xl font-bold text-[#315E4B]">
+                        Rs. {Number(property.price).toLocaleString()}
+                      </p>
                     </div>
-                  )}
-              </div>
+
+                    <div className="rounded-xl bg-[#F1F3EC] px-4 py-3 text-center">
+                      <p className="text-lg font-bold text-[#173F35]">
+                        {property.bedrooms}
+                      </p>
+                      <p className="text-xs text-[#748176]">
+                        Bedrooms
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="mt-5 min-h-12 text-sm leading-6 text-[#748176]">
+                    {property.description || "No description provided."}
+                  </p>
+
+                  {isLandlord &&
+                    (user?.role === "admin" ||
+                      Number(property.owner_id) === Number(user?.id)) && (
+                      <div className="mt-5 flex gap-3 border-t border-[#EDF0E9] pt-5">
+                        <button
+                          onClick={() => startEdit(property)}
+                          className="flex-1 rounded-xl bg-[#E5EBDD] px-4 py-2.5 text-sm font-semibold text-[#315E4B] transition hover:bg-[#D5E2D3]"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          onClick={() => deleteProperty(property.id)}
+                          className="flex-1 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                </div>
+              </article>
             ))}
           </div>
         )}
+
+        <footer className="mt-14 border-t border-[#E1E4D9] pt-6 text-center text-sm text-[#879087]">
+          © {new Date().getFullYear()} Smart Rent. All rights reserved.
+        </footer>
       </div>
     </section>
   );
