@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 const propertyImages = [
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900",
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
@@ -559,9 +560,12 @@ export default function Properties() {
 
         {properties.length === 0 ? (
           <div className="rounded-3xl border border-[#E4E7DC] bg-white p-10 text-center shadow-sm">
-            <h3 className="text-xl font-bold text-[#173F35]">
-              No properties available yet
-            </h3>
+            <Link
+              to={`/properties/${property.id}`}
+              className="text-xl font-bold text-[#173F35] transition hover:text-[#557665]"
+            >
+              {property.title}
+            </Link>
             <p className="mt-2 text-[#748176]">
               New property listings will appear here.
             </p>
@@ -588,17 +592,20 @@ export default function Properties() {
                 key={property.id}
                 className="group overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="h-56 overflow-hidden bg-[#E5EBDD]">
-                   <img
+                <Link
+                  to={`/properties/${property.id}`}
+                  className="block h-56 overflow-hidden bg-[#E5EBDD]"
+                >
+                  <img
                     src={
                       property.image_url ||
                       propertyImages[index % propertyImages.length]
                     }
                     alt={property.title}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition duration-500 hover:scale-105"
                     loading="lazy"
-                    />
-                    </div>
+                  />
+                </Link>
 
                 <div className="p-6">
                   <div className="mb-4">

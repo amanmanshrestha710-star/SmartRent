@@ -7,6 +7,7 @@ import Register from "./pages/Register";
 import Terms from "./pages/Terms";
 import Dashboard from "./pages/Dashboard";
 import Properties from "./pages/Properties";
+import PropertyDetails from "./pages/PropertyDetails";
 import NotFound from "./pages/NotFound";
 
 function ProtectedRoute({ children }) {
@@ -40,6 +41,15 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Properties />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/properties/:id"
+          element={
+            <ProtectedRoute>
+              <PropertyDetails />
             </ProtectedRoute>
           }
         />
