@@ -1,5 +1,11 @@
 
 import { useEffect, useState } from "react";
+const propertyImages = [
+  "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900",
+  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
+  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900",
+  "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=900",
+];
 
 export default function Properties() {
   const token =
@@ -577,14 +583,22 @@ export default function Properties() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {sortedProperties.map((property) => (
+            {sortedProperties.map((property, index) => (
               <article
                 key={property.id}
                 className="group overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="flex h-36 items-center justify-center bg-[#E5EBDD]">
-                  <span className="text-5xl text-[#557665]">⌂</span>
-                </div>
+                <div className="h-56 overflow-hidden bg-[#E5EBDD]">
+                   <img
+                    src={
+                      property.image_url ||
+                      propertyImages[index % propertyImages.length]
+                    }
+                    alt={property.title}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    loading="lazy"
+                    />
+                    </div>
 
                 <div className="p-6">
                   <div className="mb-4">
