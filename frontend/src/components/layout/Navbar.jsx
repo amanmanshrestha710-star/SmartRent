@@ -1,44 +1,58 @@
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import Container from "./Container";
-import Button from "../ui/Button";
 
 const links = [
   { label: "Home", href: "/" },
   { label: "Properties", href: "/properties" },
   { label: "Features", href: "/#features" },
-  { label: "How it works", href: "/#how" }
+  { label: "How it works", href: "/#how" },
 ];
+
+function BookmarkIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75Z" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Scroll to the requested homepage section after navigation.
-  useEffect(() => {
-  if (location.hash) {
-    const sectionId = location.hash.substring(1);
-
-    requestAnimationFrame(() => {
-      document.getElementById(sectionId)?.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-    });
-  } else {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
-  }
-}, [location.pathname, location.hash]);
-
   const isLoggedIn = Boolean(
     localStorage.getItem("token") ||
     sessionStorage.getItem("token")
   );
+
+  useEffect(() => {
+    if (location.hash) {
+      const sectionId = location.hash.substring(1);
+
+      requestAnimationFrame(() => {
+        document.getElementById(sectionId)?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [location.pathname, location.hash]);
+
+  const closeMenu = () => setOpen(false);
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -47,127 +61,151 @@ export default function Navbar() {
     navigate("/login", { replace: true });
   };
 
-  const handleNavigation = () => {
-    setOpen(false);
-  };
+  const linkClass =
+    "text-sm font-medium text-[#315E4B] transition hover:text-[#173F35]";
+
+  const loginClass =
+    "rounded-xl px-5 py-2.5 text-sm font-semibold text-[#315E4B] transition hover:bg-[#E5EBDD]";
+
+  const registerClass =
+    "rounded-xl bg-[#173F35] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315E4B]";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <Container className="flex h-16 items-center justify-between">
-        {/* Logo */}
+    <header className="sticky top-0 z-50 border-b border-[#E4E7DC] bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
+
         <Link
           to="/"
-          onClick={handleNavigation}
-          className="flex items-center gap-2 text-xl font-bold text-brand-800"
+          onClick={closeMenu}
+          className="flex items-center gap-3 text-xl font-bold text-[#173F35]"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-700 text-sm text-white">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#173F35] text-sm text-white">
             SR
           </span>
           Smart Rent
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-6 md:flex">
+        {/* Desktop navigation */}
+        <nav className="hidden items-center gap-6 lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
               to={link.href}
-              className="text-slate-600 transition-colors hover:text-brand-800"
+              className={linkClass}
             >
               {link.label}
             </Link>
           ))}
+
+          {isLoggedIn && (
+            <Link
+              to="/favourites"
+              className={`${linkClass} flex items-center gap-2`}
+            >
+              <BookmarkIcon />
+              My Favourites
+            </Link>
+          )}
         </nav>
 
-        {/* Desktop Buttons */}
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Desktop account buttons */}
+        <div className="hidden items-center gap-3 lg:flex">
           {isLoggedIn ? (
             <>
-              <Button as={Link} to="/dashboard" variant="ghost">
+              <Link to="/dashboard" className={loginClass}>
                 Dashboard
-              </Button>
+              </Link>
 
-              <Button onClick={logout} variant="outline">
+              <button onClick={logout} className={registerClass}>
                 Log out
-              </Button>
+              </button>
             </>
           ) : (
             <>
-              <Button as={Link} to="/login" variant="ghost">
+              <Link to="/login" className={loginClass}>
                 Log in
-              </Button>
+              </Link>
 
-              <Button as={Link} to="/register">
+              <Link to="/register" className={registerClass}>
                 Register
-              </Button>
+              </Link>
             </>
           )}
         </div>
 
-        {/* Mobile Menu Button */}
+        {/* Mobile menu button */}
         <button
           type="button"
-          className="min-h-11 rounded-lg px-4 font-semibold text-slate-700 hover:bg-slate-100 md:hidden"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="rounded-lg border border-[#DDE3D8] px-4 py-2 text-sm font-semibold text-[#173F35] lg:hidden"
+          aria-label={open ? "Close menu" : "Open menu"}
         >
           {open ? "Close" : "Menu"}
         </button>
-      </Container>
+      </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile navigation */}
       {open && (
-        <div className="border-t border-slate-200 bg-white md:hidden">
-          <Container className="flex flex-col gap-1 py-3">
+        <div className="border-t border-[#E4E7DC] bg-white px-5 py-5 lg:hidden">
+          <nav className="flex flex-col gap-4">
             {links.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
-                onClick={handleNavigation}
-                className="rounded-lg px-3 py-3 text-slate-700 hover:bg-slate-100"
+                onClick={closeMenu}
+                className={linkClass}
               >
                 {link.label}
               </Link>
             ))}
 
-            <div className="mt-2 flex flex-col gap-2">
+            {isLoggedIn && (
+              <Link
+                to="/favourites"
+                onClick={closeMenu}
+                className={`${linkClass} flex items-center gap-2`}
+              >
+                <BookmarkIcon />
+                My Favourites
+              </Link>
+            )}
+
+            <div className="flex flex-wrap gap-3 border-t border-[#E4E7DC] pt-4">
               {isLoggedIn ? (
                 <>
-                  <Button
-                    as={Link}
+                  <Link
                     to="/dashboard"
-                    onClick={handleNavigation}
-                    variant="outline"
+                    onClick={closeMenu}
+                    className={loginClass}
                   >
                     Dashboard
-                  </Button>
+                  </Link>
 
-                  <Button onClick={logout}>
+                  <button onClick={logout} className={registerClass}>
                     Log out
-                  </Button>
+                  </button>
                 </>
               ) : (
                 <>
-                  <Button
-                    as={Link}
+                  <Link
                     to="/login"
-                    variant="outline"
-                    onClick={handleNavigation}
+                    onClick={closeMenu}
+                    className={loginClass}
                   >
                     Log in
-                  </Button>
+                  </Link>
 
-                  <Button
-                    as={Link}
+                  <Link
                     to="/register"
-                    onClick={handleNavigation}
+                    onClick={closeMenu}
+                    className={registerClass}
                   >
                     Register
-                  </Button>
+                  </Link>
                 </>
               )}
             </div>
-          </Container>
+          </nav>
         </div>
       )}
     </header>
