@@ -8,6 +8,7 @@ import Terms from "./pages/Terms";
 import Dashboard from "./pages/Dashboard";
 import Properties from "./pages/Properties";
 import PropertyDetails from "./pages/PropertyDetails";
+import MyFavourites from "./pages/MyFavourites";
 import NotFound from "./pages/NotFound";
 
 function ProtectedRoute({ children }) {
@@ -50,6 +51,15 @@ export default function App() {
           element={
             <ProtectedRoute>
               <PropertyDetails />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/favourites"
+          element={
+            <ProtectedRoute>
+              <MyFavourites />
             </ProtectedRoute>
           }
         />

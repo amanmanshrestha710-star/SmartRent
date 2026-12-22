@@ -1,12 +1,50 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
 const propertyImages = [
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900",
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900",
   "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=900",
 ];
+
+function BookmarkIcon({ filled = false, size = 21 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75Z" />
+    </svg>
+  );
+}
+
+function LocationIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  );
+}
 
 export default function Properties() {
   const token =
@@ -39,6 +77,75 @@ export default function Properties() {
 
   const isLandlord =
     user?.role === "landlord" || user?.role === "admin";
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [userResponse, propertyResponse] = await Promise.all([
+        fetch("http://localhost:5000/api/auth/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch("http://localhost:5000/api/properties", {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
+
+      const userData = await userResponse.json();
+      const propertyData = await propertyResponse.json();
+
+      if (!userResponse.ok) {
+        throw new Error(userData.message || "Unable to load user");
+      }
+
+      if (!propertyResponse.ok) {
+        throw new Error(
+          propertyData.message || "Unable to load properties"
+        );
+      }
+
+      setUser(userData.user);
+      setProperties(propertyData.data || []);
+
+      const storageKey = `smartRentFavorites_${userData.user.id}`;
+
+      const savedFavorites = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+      );
+
+      setFavoriteIds(
+        Array.isArray(savedFavorites) ? savedFavorites : []
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const toggleFavorite = (propertyId) => {
+    if (!user) return;
+
+    const updatedFavorites = favoriteIds.some(
+      (id) => String(id) === String(propertyId)
+    )
+      ? favoriteIds.filter(
+          (id) => String(id) !== String(propertyId)
+        )
+      : [...favoriteIds, propertyId];
+
+    setFavoriteIds(updatedFavorites);
+
+    localStorage.setItem(
+      `smartRentFavorites_${user.id}`,
+      JSON.stringify(updatedFavorites)
+    );
+  };
 
   const filteredProperties = properties.filter((property) => {
     const search = searchTerm.trim().toLowerCase();
@@ -95,52 +202,6 @@ export default function Properties() {
     setBedroomsFilter("");
     setSortOrder("default");
   };
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const [userResponse, propertyResponse] = await Promise.all([
-        fetch("http://localhost:5000/api/auth/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch("http://localhost:5000/api/properties", {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-      ]);
-
-      const userData = await userResponse.json();
-      const propertyData = await propertyResponse.json();
-
-      if (!userResponse.ok) {
-        throw new Error(userData.message || "Unable to load user");
-      }
-
-      if (!propertyResponse.ok) {
-        throw new Error(
-          propertyData.message || "Unable to load properties"
-        );
-      }
-
-      setUser(userData.user);
-      setProperties(propertyData.data || []);
-
-      const savedFavorites = JSON.parse(
-        localStorage.getItem(`smartRentFavorites_${userData.user.id}`) || "[]"
-      );
-
-      setFavoriteIds(savedFavorites);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
 
   const handleChange = (event) => {
     setForm({
@@ -217,28 +278,13 @@ export default function Properties() {
   };
 
   const deleteProperty = async (id) => {
-    if (
-      !window.confirm("Are you sure you want to delete this property?")
-    ) {
+    if (!window.confirm("Are you sure you want to delete this property?")) {
       return;
     }
 
     try {
       setError("");
       setMessage("");
-
-      const toggleFavorite = (propertyId) => {
-        const updatedFavorites = favoriteIds.includes(propertyId)
-          ? favoriteIds.filter((id) => id !== propertyId)
-          : [...favoriteIds, propertyId];
-
-        setFavoriteIds(updatedFavorites);
-
-        localStorage.setItem(
-          `smartRentFavorites_${user.id}`,
-          JSON.stringify(updatedFavorites)
-        );
-      };
 
       const response = await fetch(
         `http://localhost:5000/api/properties/${id}`,
@@ -279,7 +325,7 @@ export default function Properties() {
   return (
     <section className="min-h-screen bg-[#F7F5ED] px-5 py-10 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
-        {/* Page heading */}
+
         <header className="mb-9">
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#557665]">
             Smart Rent
@@ -290,6 +336,7 @@ export default function Properties() {
               <h1 className="text-3xl font-bold text-[#173F35] sm:text-4xl">
                 Explore Properties
               </h1>
+
               <p className="mt-2 text-[#748176]">
                 Welcome, {user?.name}. Find a property that feels like home.
               </p>
@@ -301,21 +348,21 @@ export default function Properties() {
           </div>
         </header>
 
-        {/* Intro banner */}
         <div className="mb-9 rounded-3xl bg-[#173F35] px-7 py-9 text-white shadow-sm sm:px-10">
           <p className="text-sm font-semibold uppercase tracking-wider text-[#C6D9C8]">
             Find your next home
           </p>
+
           <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
             A better place to call home.
           </h2>
+
           <p className="mt-3 max-w-2xl leading-7 text-[#E0E9DF]">
             Browse available rental properties, compare monthly rents,
             and discover a space that suits your needs.
           </p>
         </div>
 
-        {/* Messages */}
         {error && (
           <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
@@ -328,16 +375,17 @@ export default function Properties() {
           </div>
         )}
 
-        {/* Add / Edit Property */}
         {isLandlord && (
           <div className="mb-9 rounded-3xl border border-[#E4E7DC] bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6">
               <p className="text-sm font-bold uppercase tracking-wider text-[#557665]">
                 Property Management
               </p>
+
               <h2 className="mt-2 text-2xl font-bold text-[#173F35]">
                 {editingId ? "Update Property" : "Add New Property"}
               </h2>
+
               <p className="mt-2 text-sm text-[#748176]">
                 {editingId
                   ? "Update the information for your property."
@@ -345,14 +393,12 @@ export default function Properties() {
               </p>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="grid gap-5 md:grid-cols-2"
-            >
+            <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                   Property Title
                 </label>
+
                 <input
                   name="title"
                   value={form.title}
@@ -367,6 +413,7 @@ export default function Properties() {
                 <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                   Location
                 </label>
+
                 <input
                   name="location"
                   value={form.location}
@@ -381,6 +428,7 @@ export default function Properties() {
                 <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                   Monthly Rent (Rs.)
                 </label>
+
                 <input
                   name="price"
                   type="number"
@@ -398,6 +446,7 @@ export default function Properties() {
                 <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                   Number of Bedrooms
                 </label>
+
                 <input
                   name="bedrooms"
                   type="number"
@@ -415,6 +464,7 @@ export default function Properties() {
                 <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                   Property Description
                 </label>
+
                 <textarea
                   name="description"
                   value={form.description}
@@ -447,12 +497,12 @@ export default function Properties() {
           </div>
         )}
 
-        {/* Search and filters */}
         <div className="mb-9 rounded-3xl border border-[#E4E7DC] bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-6">
             <p className="text-sm font-bold uppercase tracking-wider text-[#557665]">
               Find your match
             </p>
+
             <h2 className="mt-2 text-2xl font-bold text-[#173F35]">
               Search Properties
             </h2>
@@ -463,6 +513,7 @@ export default function Properties() {
               <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                 Search by title, location or description
               </label>
+
               <input
                 type="search"
                 value={searchTerm}
@@ -476,6 +527,7 @@ export default function Properties() {
               <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                 Minimum Rent (Rs.)
               </label>
+
               <input
                 type="number"
                 min="0"
@@ -490,6 +542,7 @@ export default function Properties() {
               <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                 Maximum Rent (Rs.)
               </label>
+
               <input
                 type="number"
                 min="0"
@@ -504,11 +557,10 @@ export default function Properties() {
               <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                 Bedrooms
               </label>
+
               <select
                 value={bedroomsFilter}
-                onChange={(event) =>
-                  setBedroomsFilter(event.target.value)
-                }
+                onChange={(event) => setBedroomsFilter(event.target.value)}
                 className={inputClass}
               >
                 <option value="">All bedrooms</option>
@@ -524,6 +576,7 @@ export default function Properties() {
               <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
                 Sort Properties
               </label>
+
               <select
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value)}
@@ -566,16 +619,24 @@ export default function Properties() {
           </div>
         </div>
 
-        {/* Property listings */}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-sm font-bold uppercase tracking-wider text-[#557665]">
               Discover
             </p>
+
             <h2 className="mt-2 text-2xl font-bold text-[#173F35]">
               Available Properties
             </h2>
           </div>
+
+          <Link
+            to="/favourites"
+            className="flex items-center gap-2 rounded-xl bg-[#E5EBDD] px-5 py-3 text-sm font-semibold text-[#315E4B] transition hover:bg-[#D5E2D3]"
+          >
+            <BookmarkIcon size={19} />
+            My Favourites ({favoriteIds.length})
+          </Link>
         </div>
 
         {properties.length === 0 ? (
@@ -583,6 +644,7 @@ export default function Properties() {
             <h3 className="text-xl font-bold text-[#173F35]">
               No properties available yet
             </h3>
+
             <p className="mt-2 text-[#748176]">
               New property listings will appear here.
             </p>
@@ -592,9 +654,11 @@ export default function Properties() {
             <h3 className="text-xl font-bold text-[#173F35]">
               No matching properties
             </h3>
+
             <p className="mt-2 text-[#748176]">
               Try changing your search or filters.
             </p>
+
             <button
               onClick={resetFilters}
               className="mt-5 rounded-xl bg-[#173F35] px-6 py-3 font-semibold text-white transition hover:bg-[#315E4B]"
@@ -604,105 +668,118 @@ export default function Properties() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {sortedProperties.map((property, index) => (
-              <article
-                key={property.id}
-                className="group overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
-              >
-                <Link
-                  to={`/properties/${property.id}`}
-                  className="block h-56 overflow-hidden bg-[#E5EBDD]"
+            {sortedProperties.map((property, index) => {
+              const isFavorite = favoriteIds.some(
+                (id) => String(id) === String(property.id)
+              );
+
+              return (
+                <article
+                  key={property.id}
+                  className="group overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
                 >
-                  <img
-                    src={
-                      property.image_url ||
-                      propertyImages[index % propertyImages.length]
-                    }
-                    alt={property.title}
-                    className="h-full w-full object-cover transition duration-500 hover:scale-105"
-                    loading="lazy"
-                  />
-                </Link>
+                  <Link
+                    to={`/properties/${property.id}`}
+                    className="block h-56 overflow-hidden bg-[#E5EBDD]"
+                  >
+                    <img
+                      src={
+                        property.image_url ||
+                        propertyImages[index % propertyImages.length]
+                      }
+                      alt={property.title}
+                      className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                      loading="lazy"
+                    />
+                  </Link>
 
-                <div className="p-6">
-                 <div className="mb-4 flex items-center justify-between">
-                  <span className="rounded-full bg-[#E5EBDD] px-3 py-1 text-xs font-semibold text-[#315E4B]">
-                    Rental Property
-                  </span>
+                  <div className="p-6">
+                    <div className="mb-4 flex items-center justify-between">
+                      <span className="rounded-full bg-[#E5EBDD] px-3 py-1 text-xs font-semibold text-[#315E4B]">
+                        Rental Property
+                      </span>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleFavorite(property.id)}
-                    aria-label={
-                      favoriteIds.includes(property.id)
-                        ? "Remove from favourites"
-                      : "Add to favourites"
-              }
-              className={`rounded-full px-4 py-2 text-xl transition hover:scale-110 ${
-                favoriteIds.includes(property.id)
-                  ? "bg-red-50 text-red-500"
-                  : "bg-[#F1F3EC] text-[#748176]"
-              }`}
-            >
-              {favoriteIds.includes(property.id) ? "♥" : "♡"}
-            </button>
-          </div>
-
-                  <h3 className="text-xl font-bold text-[#173F35]">
-                    {property.title}
-                  </h3>
-
-                  <p className="mt-2 flex items-center gap-2 text-sm text-[#748176]">
-                    <span>⌖</span>
-                    {property.location}
-                  </p>
-
-                  <div className="mt-5 flex items-center justify-between border-t border-[#EDF0E9] pt-5">
-                    <div>
-                      <p className="text-xs text-[#879087]">
-                        Monthly Rent
-                      </p>
-                      <p className="mt-1 text-xl font-bold text-[#315E4B]">
-                        Rs. {Number(property.price).toLocaleString()}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(property.id)}
+                        aria-label={
+                          isFavorite
+                            ? "Remove saved property"
+                            : "Save property"
+                        }
+                        title={
+                          isFavorite
+                            ? "Remove saved property"
+                            : "Save property"
+                        }
+                        className={`rounded-xl p-3 transition ${
+                          isFavorite
+                            ? "bg-[#D5E2D3] text-[#173F35]"
+                            : "bg-[#F1F3EC] text-[#748176] hover:bg-[#E5EBDD] hover:text-[#315E4B]"
+                        }`}
+                      >
+                        <BookmarkIcon filled={isFavorite} />
+                      </button>
                     </div>
 
-                    <div className="rounded-xl bg-[#F1F3EC] px-4 py-3 text-center">
-                      <p className="text-lg font-bold text-[#173F35]">
-                        {property.bedrooms}
-                      </p>
-                      <p className="text-xs text-[#748176]">
-                        Bedrooms
-                      </p>
-                    </div>
-                  </div>
+                    <h3 className="text-xl font-bold text-[#173F35]">
+                      {property.title}
+                    </h3>
 
-                  <p className="mt-5 min-h-12 text-sm leading-6 text-[#748176]">
-                    {property.description || "No description provided."}
-                  </p>
+                    <p className="mt-2 flex items-center gap-2 text-sm text-[#748176]">
+                      <LocationIcon />
+                      {property.location}
+                    </p>
 
-                  {isLandlord &&
-                    (user?.role === "admin" ||
-                      Number(property.owner_id) === Number(user?.id)) && (
-                      <div className="mt-5 flex gap-3 border-t border-[#EDF0E9] pt-5">
-                        <button
-                          onClick={() => startEdit(property)}
-                          className="flex-1 rounded-xl bg-[#E5EBDD] px-4 py-2.5 text-sm font-semibold text-[#315E4B] transition hover:bg-[#D5E2D3]"
-                        >
-                          Edit
-                        </button>
+                    <div className="mt-5 flex items-center justify-between border-t border-[#EDF0E9] pt-5">
+                      <div>
+                        <p className="text-xs text-[#879087]">
+                          Monthly Rent
+                        </p>
 
-                        <button
-                          onClick={() => deleteProperty(property.id)}
-                          className="flex-1 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
-                        >
-                          Delete
-                        </button>
+                        <p className="mt-1 text-xl font-bold text-[#315E4B]">
+                          Rs. {Number(property.price).toLocaleString()}
+                        </p>
                       </div>
-                    )}
-                </div>
-              </article>
-            ))}
+
+                      <div className="rounded-xl bg-[#F1F3EC] px-4 py-3 text-center">
+                        <p className="text-lg font-bold text-[#173F35]">
+                          {property.bedrooms}
+                        </p>
+
+                        <p className="text-xs text-[#748176]">
+                          Bedrooms
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-5 min-h-12 text-sm leading-6 text-[#748176]">
+                      {property.description || "No description provided."}
+                    </p>
+
+                    {isLandlord &&
+                      (user?.role === "admin" ||
+                        Number(property.owner_id) === Number(user?.id)) && (
+                        <div className="mt-5 flex gap-3 border-t border-[#EDF0E9] pt-5">
+                          <button
+                            onClick={() => startEdit(property)}
+                            className="flex-1 rounded-xl bg-[#E5EBDD] px-4 py-2.5 text-sm font-semibold text-[#315E4B] transition hover:bg-[#D5E2D3]"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            onClick={() => deleteProperty(property.id)}
+                            className="flex-1 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
 
