@@ -1,9 +1,16 @@
 
 import crypto from "crypto";
+import fs from "fs/promises";
 import { promisify } from "util";
 import { pool } from "../config/db.js";
 
 const scrypt = promisify(crypto.scrypt);
+
+const removeUploadedFile = async (file) => {
+  if (file?.path) {
+    await fs.unlink(file.path).catch(() => {});
+  }
+};
 
 const hashPassword = async (password) => {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -55,30 +62,33 @@ const createToken = (user) => {
   return `${header}.${payload}.${signature}`;
 };
 
+// Register a new tenant with a required profile picture
 export const register = async (req, res, next) => {
-  try {
+  try { console.log("Registration body:", req.body);
+        console.log("Uploaded file:", req.file);
     const { name, email, phone, password } = req.body;
 
-    if (!name || !email || !phone || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof phone !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !phone.trim() ||
+      !password
+    ) {
+      await removeUploadedFile(req.file);
+
       return res.status(400).json({
         success: false,
         message: "All fields are required"
       });
     }
 
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof phone !== "string" ||
-      typeof password !== "string"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid input"
-      });
-    }
-
     if (name.trim().length < 2 || name.trim().length > 100) {
+      await removeUploadedFile(req.file);
+
       return res.status(400).json({
         success: false,
         message: "Name must be between 2 and 100 characters"
@@ -86,6 +96,8 @@ export const register = async (req, res, next) => {
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      await removeUploadedFile(req.file);
+
       return res.status(400).json({
         success: false,
         message: "Enter a valid email address"
@@ -93,9 +105,18 @@ export const register = async (req, res, next) => {
     }
 
     if (password.length < 8 || password.length > 72) {
+      await removeUploadedFile(req.file);
+
       return res.status(400).json({
         success: false,
         message: "Password must be between 8 and 72 characters"
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Profile picture is required"
       });
     }
 
@@ -107,6 +128,8 @@ export const register = async (req, res, next) => {
     );
 
     if (existingUser.rows.length > 0) {
+      await removeUploadedFile(req.file);
+
       return res.status(409).json({
         success: false,
         message: "Email is already registered"
@@ -114,27 +137,30 @@ export const register = async (req, res, next) => {
     }
 
     const hashedPassword = await hashPassword(password);
+    const profilePicture = `/uploads/profiles/${req.file.filename}`;
 
     const result = await pool.query(
-      `INSERT INTO users (name, email, phone, password, role)
-       VALUES ($1, $2, $3, $4, 'tenant')
-       RETURNING id, name, email, phone, role, created_at`,
+      `INSERT INTO users
+        (name, email, phone, password, role, profile_picture)
+       VALUES ($1, $2, $3, $4, 'tenant', $5)
+       RETURNING id, name, email, phone, role, profile_picture, created_at`,
       [
         name.trim(),
         normalizedEmail,
         phone.trim(),
-        hashedPassword
+        hashedPassword,
+        profilePicture
       ]
     );
-
-    const user = result.rows[0];
 
     return res.status(201).json({
       success: true,
       message: "Registration successful",
-      user
+      user: result.rows[0]
     });
   } catch (error) {
+    await removeUploadedFile(req.file);
+
     if (error.code === "23505") {
       return res.status(409).json({
         success: false,
@@ -175,6 +201,7 @@ export const login = async (req, res, next) => {
     }
 
     const user = result.rows[0];
+
     const passwordMatches = await verifyPassword(
       password,
       user.password
@@ -199,6 +226,7 @@ export const login = async (req, res, next) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        profile_picture: user.profile_picture,
         created_at: user.created_at
       }
     });
@@ -210,7 +238,7 @@ export const login = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, email, phone, role, created_at
+      `SELECT id, name, email, phone, role, profile_picture, created_at
        FROM users WHERE id = $1`,
       [req.user.id]
     );
