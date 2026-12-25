@@ -14,6 +14,11 @@ import {
   authorize
 } from "../middleware/authMiddleware.js";
 
+import {
+  uploadPropertyImage,
+  validatePropertyImage
+} from "../middleware/uploadMiddleware.js";
+
 const router = express.Router();
 
 // Only logged-in users can view properties
@@ -36,6 +41,8 @@ router.post(
   "/",
   protect,
   authorize("landlord", "admin"),
+  uploadPropertyImage,
+  validatePropertyImage,
   createProperty
 );
 
@@ -44,6 +51,8 @@ router.put(
   "/:id",
   protect,
   authorize("landlord", "admin"),
+  uploadPropertyImage,
+  validatePropertyImage,
   editProperty
 );
 

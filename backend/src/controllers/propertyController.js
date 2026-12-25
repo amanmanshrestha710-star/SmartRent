@@ -1,4 +1,7 @@
 
+import fs from "fs/promises";
+import path from "path";
+
 import {
   getAllProperties,
   getPropertyById,
@@ -6,6 +9,21 @@ import {
   updateProperty,
   deleteProperty
 } from "../data/propertyData.js";
+
+import {
+  propertyUploadDirectory
+} from "../middleware/uploadMiddleware.js";
+
+const removeUploadedImage = async (imageUrl) => {
+  if (!imageUrl || !imageUrl.startsWith("/uploads/properties/")) {
+    return;
+  }
+
+  const filename = path.basename(imageUrl);
+  const filePath = path.join(propertyUploadDirectory, filename);
+
+  await fs.unlink(filePath).catch(() => {});
+};
 
 // Get all properties
 export const getProperties = async (req, res, next) => {
@@ -58,19 +76,26 @@ export const createProperty = async (req, res, next) => {
     const {
       title,
       location,
-      price,
-      bedrooms,
       description
     } = req.body;
+
+    const price = Number(req.body.price);
+    const bedrooms = Number(req.body.bedrooms);
 
     if (
       typeof title !== "string" ||
       !title.trim() ||
       typeof location !== "string" ||
       !location.trim() ||
-      price === undefined ||
-      bedrooms === undefined
+      req.body.price === undefined ||
+      req.body.bedrooms === undefined ||
+      req.body.price === "" ||
+      req.body.bedrooms === ""
     ) {
+      if (req.file) await removeUploadedImage(
+        `/uploads/properties/${req.file.filename}`
+      );
+
       return res.status(400).json({
         success: false,
         message: "Title, location, price and bedrooms are required"
@@ -78,17 +103,24 @@ export const createProperty = async (req, res, next) => {
     }
 
     if (
-      typeof price !== "number" ||
       !Number.isFinite(price) ||
       price <= 0 ||
       !Number.isInteger(bedrooms) ||
       bedrooms < 1
     ) {
+      if (req.file) await removeUploadedImage(
+        `/uploads/properties/${req.file.filename}`
+      );
+
       return res.status(400).json({
         success: false,
         message: "Enter a positive price and valid bedroom number"
       });
     }
+
+    const imageUrl = req.file
+      ? `/uploads/properties/${req.file.filename}`
+      : null;
 
     const newProperty = await addProperty({
       title: title.trim(),
@@ -97,7 +129,8 @@ export const createProperty = async (req, res, next) => {
       bedrooms,
       description:
         typeof description === "string" ? description.trim() : "",
-      owner_id: req.user.id
+      owner_id: req.user.id,
+      image_url: imageUrl
     });
 
     res.status(201).json({
@@ -106,6 +139,12 @@ export const createProperty = async (req, res, next) => {
       data: newProperty
     });
   } catch (error) {
+    if (req.file) {
+      await removeUploadedImage(
+        `/uploads/properties/${req.file.filename}`
+      );
+    }
+
     next(error);
   }
 };
@@ -116,6 +155,12 @@ export const editProperty = async (req, res, next) => {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
       return res.status(400).json({
         success: false,
         message: "Invalid property ID"
@@ -125,17 +170,28 @@ export const editProperty = async (req, res, next) => {
     const property = await getPropertyById(id);
 
     if (!property) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
       return res.status(404).json({
         success: false,
         message: "Property not found"
       });
     }
 
-    // Landlords can only update their own properties
     if (
       req.user.role === "landlord" &&
       Number(property.owner_id) !== Number(req.user.id)
     ) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
       return res.status(403).json({
         success: false,
         message: "You can only update your own properties"
@@ -157,7 +213,16 @@ export const editProperty = async (req, res, next) => {
       (key) => !allowedFields.includes(key)
     );
 
-    if (keys.length === 0 || invalidFields.length > 0) {
+    if (
+      (keys.length === 0 && !req.file) ||
+      invalidFields.length > 0
+    ) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
       return res.status(400).json({
         success: false,
         message: "Provide valid property fields to update"
@@ -169,6 +234,12 @@ export const editProperty = async (req, res, next) => {
       (typeof req.body.title !== "string" ||
         !req.body.title.trim())
     ) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
       return res.status(400).json({
         success: false,
         message: "Title must be a non-empty string"
@@ -180,42 +251,15 @@ export const editProperty = async (req, res, next) => {
       (typeof req.body.location !== "string" ||
         !req.body.location.trim())
     ) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
       return res.status(400).json({
         success: false,
         message: "Location must be a non-empty string"
-      });
-    }
-
-    if (
-      req.body.price !== undefined &&
-      (typeof req.body.price !== "number" ||
-        !Number.isFinite(req.body.price) ||
-        req.body.price <= 0)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Price must be a positive number"
-      });
-    }
-
-    if (
-      req.body.bedrooms !== undefined &&
-      (!Number.isInteger(req.body.bedrooms) ||
-        req.body.bedrooms < 1)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Bedrooms must be a positive integer"
-      });
-    }
-
-    if (
-      req.body.available !== undefined &&
-      typeof req.body.available !== "boolean"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Available must be true or false"
       });
     }
 
@@ -229,7 +273,74 @@ export const editProperty = async (req, res, next) => {
       updateData.location = updateData.location.trim();
     }
 
+    if (updateData.price !== undefined) {
+      updateData.price = Number(updateData.price);
+
+      if (!Number.isFinite(updateData.price) || updateData.price <= 0) {
+        if (req.file) {
+          await removeUploadedImage(
+            `/uploads/properties/${req.file.filename}`
+          );
+        }
+
+        return res.status(400).json({
+          success: false,
+          message: "Price must be a positive number"
+        });
+      }
+    }
+
+    if (updateData.bedrooms !== undefined) {
+      updateData.bedrooms = Number(updateData.bedrooms);
+
+      if (
+        !Number.isInteger(updateData.bedrooms) ||
+        updateData.bedrooms < 1
+      ) {
+        if (req.file) {
+          await removeUploadedImage(
+            `/uploads/properties/${req.file.filename}`
+          );
+        }
+
+        return res.status(400).json({
+          success: false,
+          message: "Bedrooms must be a positive integer"
+        });
+      }
+    }
+
+    if (
+      updateData.available !== undefined &&
+      !["true", "false", true, false].includes(updateData.available)
+    ) {
+      if (req.file) {
+        await removeUploadedImage(
+          `/uploads/properties/${req.file.filename}`
+        );
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: "Available must be true or false"
+      });
+    }
+
+    if (updateData.available !== undefined) {
+      updateData.available = updateData.available === true ||
+        updateData.available === "true";
+    }
+
+    if (req.file) {
+      updateData.image_url =
+        `/uploads/properties/${req.file.filename}`;
+    }
+
     const updatedProperty = await updateProperty(id, updateData);
+
+    if (req.file && property.image_url) {
+      await removeUploadedImage(property.image_url);
+    }
 
     res.status(200).json({
       success: true,
@@ -237,6 +348,12 @@ export const editProperty = async (req, res, next) => {
       data: updatedProperty
     });
   } catch (error) {
+    if (req.file) {
+      await removeUploadedImage(
+        `/uploads/properties/${req.file.filename}`
+      );
+    }
+
     next(error);
   }
 };
@@ -262,7 +379,6 @@ export const removeProperty = async (req, res, next) => {
       });
     }
 
-    // Landlords can only delete their own properties
     if (
       req.user.role === "landlord" &&
       Number(property.owner_id) !== Number(req.user.id)
@@ -274,6 +390,10 @@ export const removeProperty = async (req, res, next) => {
     }
 
     const deletedProperty = await deleteProperty(id);
+
+    if (deletedProperty?.image_url) {
+      await removeUploadedImage(deletedProperty.image_url);
+    }
 
     res.status(200).json({
       success: true,
