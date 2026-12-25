@@ -12,6 +12,7 @@ import notFound from "./src/middleware/notFound.js";
 import errorHandler from "./src/middleware/errorHandler.js";
 
 import authRoutes from "./src/routes/authRoutes.js";
+import adminRoutes from "./src/routes/adminRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
 dotenv.config();
@@ -45,6 +46,10 @@ app.use("/api/properties", propertyRoutes);
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+
+// Admin user management routes
+app.use("/api/admin", adminRoutes);
+
 
 // Error handling middleware
 app.use(notFound);
