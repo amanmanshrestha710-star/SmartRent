@@ -10,6 +10,8 @@ import Properties from "./pages/Properties";
 import PropertyDetails from "./pages/PropertyDetails";
 import MyFavourites from "./pages/MyFavourites";
 import NotFound from "./pages/NotFound";
+import Profile from "./pages/Profile";
+
 
 function ProtectedRoute({ children }) {
   const token =
@@ -60,6 +62,15 @@ export default function App() {
           element={
             <ProtectedRoute>
               <MyFavourites />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
             </ProtectedRoute>
           }
         />

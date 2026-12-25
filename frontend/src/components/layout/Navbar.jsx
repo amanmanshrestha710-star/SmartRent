@@ -116,6 +116,10 @@ export default function Navbar() {
                 Dashboard
               </Link>
 
+              <Link to="/profile" className={loginClass}>
+              My Profile
+              </Link>
+
               <button onClick={logout} className={registerClass}>
                 Log out
               </button>
@@ -179,6 +183,14 @@ export default function Navbar() {
                     className={loginClass}
                   >
                     Dashboard
+                  </Link>
+
+                  <Link
+                    to="/profile"
+                    onClick={closeMenu}
+                    className={loginClass}
+                  >
+                    My Profile
                   </Link>
 
                   <button onClick={logout} className={registerClass}>
