@@ -3,6 +3,7 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import { promisify } from "util";
 import { pool } from "../config/db.js";
+import path from "path";
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -254,6 +255,56 @@ export const getMe = async (req, res, next) => {
       success: true,
       user: result.rows[0]
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const updateProfile = async (req, res, next) => {
+  try {
+    const { name, phone } = req.body;
+
+    if (
+      typeof name !== "string" ||
+      typeof phone !== "string" ||
+      !name.trim() ||
+      !phone.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Name and phone number are required"
+      });
+    }
+
+    if (name.trim().length < 2 || name.trim().length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Name must be between 2 and 100 characters"
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+       SET name = $1, phone = $2
+       WHERE id = $3
+       RETURNING id, name, email, phone, role, profile_picture, created_at`,
+      [name.trim(), phone.trim(), req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      user: result.rows[0]
+    });
+
   } catch (error) {
     next(error);
   }
