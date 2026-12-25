@@ -1,4 +1,6 @@
+
 import crypto from "crypto";
+import { pool } from "../config/db.js";
 
 const signMatches = (value, signature) => {
   const expected = crypto
@@ -16,6 +18,7 @@ const signMatches = (value, signature) => {
   );
 };
 
+// Verify authentication token
 export const protect = (req, res, next) => {
   if (!process.env.JWT_SECRET) {
     return res.status(503).json({
@@ -49,6 +52,7 @@ export const protect = (req, res, next) => {
     const headerObject = JSON.parse(
       Buffer.from(header, "base64url").toString("utf8")
     );
+
     const payloadObject = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
     );
@@ -56,6 +60,7 @@ export const protect = (req, res, next) => {
     if (
       headerObject.alg !== "HS256" ||
       !signMatches(`${header}.${payload}`, signature) ||
+      !Number.isInteger(payloadObject.id) ||
       (payloadObject.exp && payloadObject.exp * 1000 < Date.now())
     ) {
       throw new Error("Invalid token");
@@ -71,17 +76,42 @@ export const protect = (req, res, next) => {
   }
 };
 
-
-// Check whether the logged-in user has an allowed role
+// Check current database role of logged-in user
 export const authorize = (...allowedRoles) => {
-  return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: "You do not have permission to perform this action"
-      });
-    }
+  return async (req, res, next) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
 
-    next();
+      const result = await pool.query(
+        "SELECT role FROM users WHERE id = $1",
+        [req.user.id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(401).json({
+          success: false,
+          message: "User account not found"
+        });
+      }
+
+      const currentRole = result.rows[0].role;
+
+      if (!allowedRoles.includes(currentRole)) {
+        return res.status(403).json({
+          success: false,
+          message: "You do not have permission to perform this action"
+        });
+      }
+
+      req.user.role = currentRole;
+      next();
+    } catch (error) {
+      next(error);
+    }
   };
 };

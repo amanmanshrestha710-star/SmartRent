@@ -20,6 +20,8 @@ export default function Register() {
     terms: false
   });
 
+  const [profilePicture, setProfilePicture] = useState(null);
+  const [preview, setPreview] = useState("");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("error");
@@ -34,33 +36,69 @@ export default function Register() {
     }));
   };
 
+  const handlePictureChange = (event) => {
+    const file = event.target.files?.[0];
+
+    setProfilePicture(null);
+    setPreview("");
+    setErrors((current) => ({ ...current, profilePicture: "" }));
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setErrors((current) => ({
+        ...current,
+        profilePicture: "Choose a JPG, PNG or WEBP image."
+      }));
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((current) => ({
+        ...current,
+        profilePicture: "Image must not exceed 5 MB."
+      }));
+      event.target.value = "";
+      return;
+    }
+
+    setProfilePicture(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
   const submit = async (event) => {
     event.preventDefault();
 
     const validation = validateRegister(form);
+
+    if (!profilePicture) {
+      validation.profilePicture = "Profile picture is required.";
+    }
+
     setErrors(validation);
     setMessage("");
 
-    if (Object.keys(validation).length > 0) {
-      return;
-    }
+    if (Object.keys(validation).length > 0) return;
 
     try {
       setLoading(true);
+
+      const formData = new FormData();
+
+      formData.append("name", form.name);
+      formData.append("email", form.email);
+      formData.append("phone", form.phone);
+      formData.append("password", form.password);
+      formData.append("profilePicture", profilePicture);
 
       const response = await fetch(
         "http://localhost:5000/api/auth/register",
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            name: form.name,
-            email: form.email,
-            phone: form.phone,
-            password: form.password
-          })
+          body: formData
         }
       );
 
@@ -73,9 +111,7 @@ export default function Register() {
       setMessageType("success");
       setMessage("Registration successful! Redirecting to login...");
 
-      setTimeout(() => {
-        navigate("/login");
-      }, 1500);
+      setTimeout(() => navigate("/login"), 1500);
     } catch (error) {
       setMessageType("error");
       setMessage(error.message || "Unable to connect to the server.");
@@ -90,17 +126,11 @@ export default function Register() {
       subtitle="Join Smart Rent and start managing your rental journey."
       footer={
         <>
-          <Link
-            to="/"
-            className="font-semibold text-brand-800 hover:underline"
-          >
+          <Link to="/" className="font-semibold text-brand-800 hover:underline">
             Back to home
           </Link>
           {" · "}Already registered?{" "}
-          <Link
-            to="/login"
-            className="font-semibold text-brand-800 hover:underline"
-          >
+          <Link to="/login" className="font-semibold text-brand-800 hover:underline">
             Log in
           </Link>
         </>
@@ -165,6 +195,41 @@ export default function Register() {
           error={errors.confirmPassword}
         />
 
+        <div className="space-y-2">
+          <label htmlFor="profilePicture" className="text-sm font-medium text-slate-700">
+            Profile picture <span className="text-red-600">*</span>
+          </label>
+
+          <input
+            id="profilePicture"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePictureChange}
+            className="block w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#E5EBDD] file:px-3 file:py-2 file:font-medium file:text-[#173F35]"
+          />
+
+          <p className="text-xs text-slate-500">
+            JPG, PNG or WEBP. Maximum size: 5 MB.
+          </p>
+
+          {errors.profilePicture && (
+            <p className="text-sm text-red-600">{errors.profilePicture}</p>
+          )}
+
+          {preview && (
+            <div className="flex items-center gap-3 rounded-lg bg-[#F7F5ED] p-3">
+              <img
+                src={preview}
+                alt="Selected profile preview"
+                className="h-16 w-16 rounded-full border border-[#E5EBDD] object-cover"
+              />
+              <span className="text-sm text-[#173F35]">
+                Profile picture selected
+              </span>
+            </div>
+          )}
+        </div>
+
         <div>
           <label className="flex items-start gap-2 text-sm text-slate-600">
             <input
@@ -176,19 +241,14 @@ export default function Register() {
             />
             <span>
               I agree to the{" "}
-              <Link
-                to="/terms"
-                className="font-semibold text-brand-800 hover:underline"
-              >
+              <Link to="/terms" className="font-semibold text-brand-800 hover:underline">
                 Terms and Conditions
               </Link>.
             </span>
           </label>
 
           {errors.terms && (
-            <p className="mt-1 text-sm text-red-600">
-              {errors.terms}
-            </p>
+            <p className="mt-1 text-sm text-red-600">{errors.terms}</p>
           )}
         </div>
 

@@ -74,6 +74,7 @@ export default function Properties() {
   };
 
   const [form, setForm] = useState(emptyForm);
+  const [propertyImage, setPropertyImage] = useState(null);
 
   const isLandlord =
     user?.role === "landlord" || user?.role === "admin";
@@ -203,60 +204,69 @@ export default function Properties() {
     setSortOrder("default");
   };
 
-  const handleChange = (event) => {
-    setForm({
-      ...form,
-      [event.target.name]: event.target.value,
+const handleChange = (event) => {
+  setForm({
+    ...form,
+    [event.target.name]: event.target.value,
+  });
+};
+
+const handleSubmit = async (event) => {
+  event.preventDefault();
+  setError("");
+  setMessage("");
+
+  if (
+    !Number.isFinite(Number(form.price)) ||
+    Number(form.price) <= 0 ||
+    !Number.isInteger(Number(form.bedrooms)) ||
+    Number(form.bedrooms) < 1
+  ) {
+    setError("Enter a valid rent and bedroom count.");
+    return;
+  }
+
+  try {
+    const url = editingId
+      ? `http://localhost:5000/api/properties/${editingId}`
+      : "http://localhost:5000/api/properties";
+
+    const formData = new FormData();
+
+    formData.append("title", form.title);
+    formData.append("location", form.location);
+    formData.append("price", Number(form.price));
+    formData.append("bedrooms", Number(form.bedrooms));
+    formData.append("description", form.description);
+
+    if (propertyImage) {
+      formData.append("propertyImage", propertyImage);
+    }
+
+    const response = await fetch(url, {
+      method: editingId ? "PUT" : "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
     });
-  };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError("");
-    setMessage("");
+    const data = await response.json();
 
-    if (
-      !Number.isFinite(Number(form.price)) ||
-      Number(form.price) <= 0 ||
-      !Number.isInteger(Number(form.bedrooms)) ||
-      Number(form.bedrooms) < 1
-    ) {
-      setError("Enter a valid rent and bedroom count.");
-      return;
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to save property");
     }
 
-    try {
-      const url = editingId
-        ? `http://localhost:5000/api/properties/${editingId}`
-        : "http://localhost:5000/api/properties";
+    setMessage(data.message);
+    setForm(emptyForm);
+    setPropertyImage(null);
+    setEditingId(null);
 
-      const response = await fetch(url, {
-        method: editingId ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          ...form,
-          price: Number(form.price),
-          bedrooms: Number(form.bedrooms),
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to save property");
-      }
-
-      setMessage(data.message);
-      setForm(emptyForm);
-      setEditingId(null);
-      await loadData();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+    await loadData();
+  } catch (err) {
+    setError(err.message);
+  }
+};
 
   const startEdit = (property) => {
     setEditingId(property.id);
@@ -475,6 +485,31 @@ export default function Properties() {
                 />
               </div>
 
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-sm font-semibold text-[#315E4B]">
+                Property Image
+                </label>
+
+                <input
+                type="file"
+    accept="image/jpeg,image/png,image/webp"
+    onChange={(event) =>
+      setPropertyImage(event.target.files[0] || null)
+    }
+    className="block w-full rounded-xl border border-[#DDE3D8] bg-[#F7F5ED] p-3 text-sm text-[#315E4B] file:mr-4 file:rounded-lg file:border-0 file:bg-[#173F35] file:px-4 file:py-2 file:font-semibold file:text-white"
+  />
+
+  <p className="mt-2 text-xs text-[#748176]">
+    Upload JPG, PNG or WEBP. Maximum file size: 5 MB.
+  </p>
+
+  {propertyImage && (
+    <p className="mt-2 text-sm text-[#557665]">
+      Selected: {propertyImage.name}
+    </p>
+  )}
+</div>
+
               <div className="flex flex-wrap gap-3 md:col-span-2">
                 <button
                   type="submit"
@@ -684,9 +719,12 @@ export default function Properties() {
                   >
                     <img
                       src={
-                        property.image_url ||
-                        propertyImages[index % propertyImages.length]
-                      }
+                        property.image_url
+                          ? property.image_url.startsWith("http")
+                            ? property.image_url
+                            : `http://localhost:5000${property.image_url}`
+                          : propertyImages[index % propertyImages.length]
+                    }
                       alt={property.title}
                       className="h-full w-full object-cover transition duration-500 hover:scale-105"
                       loading="lazy"
