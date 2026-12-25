@@ -10,11 +10,21 @@ export default function Profile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+  });
+
+  const getToken = () =>
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token");
 
   useEffect(() => {
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
+    const token = getToken();
 
     if (!token) {
       navigate("/login", { replace: true });
@@ -36,6 +46,10 @@ export default function Profile() {
         }
 
         setUser(data.user);
+        setFormData({
+          name: data.user.name || "",
+          phone: data.user.phone || "",
+        });
       } catch (err) {
         setError(err.message);
       } finally {
@@ -45,6 +59,98 @@ export default function Profile() {
 
     fetchProfile();
   }, [navigate]);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleEdit = () => {
+    setFormData({
+      name: user.name || "",
+      phone: user.phone || "",
+    });
+
+    setError("");
+    setSuccess("");
+    setEditing(true);
+  };
+
+  const handleCancel = () => {
+    setFormData({
+      name: user.name || "",
+      phone: user.phone || "",
+    });
+
+    setEditing(false);
+    setError("");
+    setSuccess("");
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (!formData.name.trim() || !formData.phone.trim()) {
+      setError("Name and phone number are required.");
+      return;
+    }
+
+    if (
+      formData.name.trim().length < 2 ||
+      formData.name.trim().length > 100
+    ) {
+      setError("Name must be between 2 and 100 characters.");
+      return;
+    }
+
+    const token = getToken();
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const response = await fetch(`${API_URL}/api/auth/profile`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          phone: formData.phone.trim(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update profile.");
+      }
+
+      setUser(data.user);
+
+      setFormData({
+        name: data.user.name || "",
+        phone: data.user.phone || "",
+      });
+
+      setEditing(false);
+      setSuccess("Your profile has been updated successfully.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -62,7 +168,7 @@ export default function Profile() {
     );
   }
 
-  if (error) {
+  if (error && !user) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-[#F7F5ED] px-5">
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
@@ -95,20 +201,24 @@ export default function Profile() {
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#557665]">
               Account Settings
             </p>
+
             <h1 className="mt-2 text-3xl font-bold text-[#173F35]">
               My Profile
             </h1>
+
             <p className="mt-2 text-[#66756B]">
               View and manage your personal information.
             </p>
           </div>
 
-          <Link
-            to="/dashboard"
-            className="rounded-xl border border-[#173F35] px-5 py-3 font-semibold text-[#173F35] transition hover:bg-[#E5EBDD]"
-          >
-            Back to Dashboard
-          </Link>
+          {!editing && (
+            <Link
+              to="/dashboard"
+              className="rounded-xl border border-[#173F35] px-5 py-3 font-semibold text-[#173F35] transition hover:bg-[#E5EBDD]"
+            >
+              Back to Dashboard
+            </Link>
+          )}
         </div>
 
         <section className="overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm">
@@ -138,60 +248,160 @@ export default function Profile() {
           </div>
 
           <div className="p-7 sm:p-10">
-            <h3 className="mb-6 text-xl font-bold text-[#173F35]">
-              Personal Information
-            </h3>
 
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-xl font-bold text-[#173F35]">
+                Personal Information
+              </h3>
 
-              <div className="rounded-2xl bg-[#F7F5ED] p-5">
-                <p className="text-sm text-[#748176]">Full Name</p>
-                <p className="mt-2 font-semibold text-[#173F35]">
-                  {user.name || "Not available"}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#F7F5ED] p-5">
-                <p className="text-sm text-[#748176]">Email Address</p>
-                <p className="mt-2 break-all font-semibold text-[#173F35]">
-                  {user.email || "Not available"}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#F7F5ED] p-5">
-                <p className="text-sm text-[#748176]">Phone Number</p>
-                <p className="mt-2 font-semibold text-[#173F35]">
-                  {user.phone || "Not available"}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#F7F5ED] p-5">
-                <p className="text-sm text-[#748176]">Account Role</p>
-                <p className="mt-2 font-semibold capitalize text-[#173F35]">
-                  {user.role || "User"}
-                </p>
-              </div>
-
+              {!editing && (
+                <button
+                  onClick={handleEdit}
+                  className="rounded-xl bg-[#173F35] px-5 py-2.5 font-semibold text-white transition hover:bg-[#315E4B]"
+                >
+                  Edit Profile
+                </button>
+              )}
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3 border-t border-[#E4E7DC] pt-7">
-              <Link
-                to="/dashboard"
-                className="rounded-xl bg-[#173F35] px-6 py-3 font-semibold text-white transition hover:bg-[#315E4B]"
-              >
-                Dashboard
-              </Link>
+            {success && (
+              <div className="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-700">
+                {success}
+              </div>
+            )}
 
-              <button
-                onClick={logout}
-                className="rounded-xl border border-red-200 px-6 py-3 font-semibold text-red-600 transition hover:bg-red-50"
-              >
-                Log Out
-              </button>
-            </div>
+            {error && (
+              <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600">
+                {error}
+              </div>
+            )}
+
+            {editing ? (
+              <form onSubmit={handleSave} className="space-y-5">
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#557665]">
+                    Full Name
+                  </label>
+
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    className="w-full rounded-xl border border-[#D8DFD3] bg-[#F7F5ED] px-4 py-3 text-[#173F35] outline-none focus:border-[#315E4B] focus:ring-2 focus:ring-[#E5EBDD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#557665]">
+                    Phone Number
+                  </label>
+
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    required
+                    className="w-full rounded-xl border border-[#D8DFD3] bg-[#F7F5ED] px-4 py-3 text-[#173F35] outline-none focus:border-[#315E4B] focus:ring-2 focus:ring-[#E5EBDD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#557665]">
+                    Email Address
+                  </label>
+
+                  <input
+                    type="email"
+                    value={user.email || ""}
+                    disabled
+                    className="w-full cursor-not-allowed rounded-xl border border-[#E4E7DC] bg-gray-100 px-4 py-3 text-gray-500"
+                  />
+
+                  <p className="mt-1 text-xs text-[#748176]">
+                    Email address cannot be changed here.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3 pt-3">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-xl bg-[#173F35] px-6 py-3 font-semibold text-white transition hover:bg-[#315E4B] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    disabled={saving}
+                    className="rounded-xl border border-[#D8DFD3] px-6 py-3 font-semibold text-[#173F35] transition hover:bg-[#E5EBDD] disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+              </form>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2">
+
+                <div className="rounded-2xl bg-[#F7F5ED] p-5">
+                  <p className="text-sm text-[#748176]">Full Name</p>
+                  <p className="mt-2 font-semibold text-[#173F35]">
+                    {user.name || "Not available"}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#F7F5ED] p-5">
+                  <p className="text-sm text-[#748176]">Email Address</p>
+                  <p className="mt-2 break-all font-semibold text-[#173F35]">
+                    {user.email || "Not available"}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#F7F5ED] p-5">
+                  <p className="text-sm text-[#748176]">Phone Number</p>
+                  <p className="mt-2 font-semibold text-[#173F35]">
+                    {user.phone || "Not available"}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#F7F5ED] p-5">
+                  <p className="text-sm text-[#748176]">Account Role</p>
+                  <p className="mt-2 font-semibold capitalize text-[#173F35]">
+                    {user.role || "User"}
+                  </p>
+                </div>
+
+              </div>
+            )}
+
+            {!editing && (
+              <div className="mt-8 flex flex-wrap gap-3 border-t border-[#E4E7DC] pt-7">
+                <Link
+                  to="/dashboard"
+                  className="rounded-xl bg-[#173F35] px-6 py-3 font-semibold text-white transition hover:bg-[#315E4B]"
+                >
+                  Dashboard
+                </Link>
+
+                <button
+                  onClick={logout}
+                  className="rounded-xl border border-red-200 px-6 py-3 font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  Log Out
+                </button>
+              </div>
+            )}
+
           </div>
         </section>
-
       </div>
     </div>
   );
