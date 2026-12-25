@@ -19,10 +19,15 @@ export default function Profile() {
     phone: "",
   });
 
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+
   const getToken = () =>
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
 
+  // Load user profile.
   useEffect(() => {
     const token = getToken();
 
@@ -46,6 +51,7 @@ export default function Profile() {
         }
 
         setUser(data.user);
+
         setFormData({
           name: data.user.name || "",
           phone: data.user.phone || "",
@@ -60,6 +66,19 @@ export default function Profile() {
     fetchProfile();
   }, [navigate]);
 
+  // Generate image preview.
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl("");
+      return;
+    }
+
+    const imageUrl = URL.createObjectURL(selectedFile);
+    setPreviewUrl(imageUrl);
+
+    return () => URL.revokeObjectURL(imageUrl);
+  }, [selectedFile]);
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -67,6 +86,7 @@ export default function Profile() {
     });
   };
 
+  // Edit profile.
   const handleEdit = () => {
     setFormData({
       name: user.name || "",
@@ -78,6 +98,7 @@ export default function Profile() {
     setEditing(true);
   };
 
+  // Cancel profile editing.
   const handleCancel = () => {
     setFormData({
       name: user.name || "",
@@ -89,6 +110,7 @@ export default function Profile() {
     setSuccess("");
   };
 
+  // Save profile information.
   const handleSave = async (e) => {
     e.preventDefault();
 
@@ -152,6 +174,89 @@ export default function Profile() {
     }
   };
 
+  // Select and validate profile picture.
+  const handlePictureSelect = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Please select a JPG, PNG, or WEBP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must not exceed 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setSelectedFile(file);
+  };
+
+  // Upload profile picture.
+  const handlePictureUpload = async () => {
+    if (!selectedFile) return;
+
+    const token = getToken();
+
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    const uploadData = new FormData();
+    uploadData.append("profilePicture", selectedFile);
+
+    try {
+      setUploading(true);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch(
+        `${API_URL}/api/auth/profile-picture`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: uploadData,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to update profile picture."
+        );
+      }
+
+      setUser(data.user);
+      setSelectedFile(null);
+      setSuccess("Profile picture updated successfully.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Cancel picture selection.
+  const cancelPictureSelection = () => {
+    setSelectedFile(null);
+    setError("");
+  };
+
   const logout = () => {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
@@ -173,6 +278,7 @@ export default function Profile() {
       <div className="flex min-h-[70vh] items-center justify-center bg-[#F7F5ED] px-5">
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
           <p className="mb-5 text-red-600">{error}</p>
+
           <Link
             to="/login"
             className="rounded-xl bg-[#173F35] px-6 py-3 font-semibold text-white"
@@ -186,16 +292,19 @@ export default function Profile() {
 
   if (!user) return null;
 
-  const profileImage = user.profile_picture
-    ? user.profile_picture.startsWith("http")
-      ? user.profile_picture
-      : `${API_URL}/${user.profile_picture.replace(/^\/+/, "")}`
-    : null;
+  const profileImage = previewUrl || (
+    user.profile_picture
+      ? user.profile_picture.startsWith("http")
+        ? user.profile_picture
+        : `${API_URL}/${user.profile_picture.replace(/^\/+/, "")}`
+      : null
+  );
 
   return (
     <div className="min-h-screen bg-[#F7F5ED] px-5 py-10 sm:px-8">
       <div className="mx-auto max-w-4xl">
 
+        {/* Page heading */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#557665]">
@@ -223,7 +332,10 @@ export default function Profile() {
 
         <section className="overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm">
 
+          {/* Profile header */}
           <div className="bg-[#173F35] px-7 py-10 text-center text-white">
+
+            {/* Profile picture */}
             <div className="mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white/70 bg-[#E5EBDD]">
               {profileImage ? (
                 <img
@@ -238,6 +350,58 @@ export default function Profile() {
               )}
             </div>
 
+            {/* Compact picture upload controls */}
+            <div className="mt-4 flex flex-col items-center gap-2">
+
+              <label
+                htmlFor="profilePicture"
+                className="cursor-pointer rounded-lg border border-white/50 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Change Photo
+              </label>
+
+              <input
+                id="profilePicture"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePictureSelect}
+                disabled={uploading}
+                className="hidden"
+              />
+
+              {selectedFile && (
+                <div className="mt-2 flex max-w-full flex-wrap items-center justify-center gap-2">
+
+                  <span className="max-w-40 truncate text-xs text-[#D4E2D5]">
+                    {selectedFile.name}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={handlePictureUpload}
+                    disabled={uploading}
+                    className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#173F35] transition hover:bg-[#E5EBDD] disabled:opacity-60"
+                  >
+                    {uploading ? "Uploading..." : "Upload"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={cancelPictureSelection}
+                    disabled={uploading}
+                    className="rounded-lg border border-white/50 px-3 py-2 text-sm font-medium text-white transition hover:bg-white/10 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+
+                </div>
+              )}
+
+              <p className="text-xs text-[#D4E2D5]">
+                JPG, PNG or WEBP · Maximum 5 MB
+              </p>
+            </div>
+
             <h2 className="mt-5 text-2xl font-bold">
               {user.name}
             </h2>
@@ -247,6 +411,7 @@ export default function Profile() {
             </p>
           </div>
 
+          {/* Personal information */}
           <div className="p-7 sm:p-10">
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -276,6 +441,7 @@ export default function Profile() {
               </div>
             )}
 
+            {/* Edit form */}
             {editing ? (
               <form onSubmit={handleSave} className="space-y-5">
 
@@ -382,6 +548,7 @@ export default function Profile() {
               </div>
             )}
 
+            {/* Dashboard and logout */}
             {!editing && (
               <div className="mt-8 flex flex-wrap gap-3 border-t border-[#E4E7DC] pt-7">
                 <Link
@@ -406,3 +573,4 @@ export default function Profile() {
     </div>
   );
 }
+
