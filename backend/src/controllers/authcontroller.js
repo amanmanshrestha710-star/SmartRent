@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import { promisify } from "util";
 import { pool } from "../config/db.js";
 import path from "path";
+import { uploadDirectory } from "../middleware/uploadMiddleware.js";
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -306,6 +307,68 @@ export const updateProfile = async (req, res, next) => {
     });
 
   } catch (error) {
+    next(error);
+  }
+};
+
+
+
+export const updateProfilePicture = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a profile picture"
+      });
+    }
+
+    // Get the user's existing profile picture
+    const existingUser = await pool.query(
+      "SELECT profile_picture FROM users WHERE id = $1",
+      [req.user.id]
+    );
+
+    if (existingUser.rows.length === 0) {
+      await fs.unlink(req.file.path).catch(() => {});
+
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    const oldPicture = existingUser.rows[0].profile_picture;
+
+    // Save the new profile picture path
+    const newPicture = `/uploads/profiles/${req.file.filename}`;
+
+    const result = await pool.query(
+      `UPDATE users
+       SET profile_picture = $1
+       WHERE id = $2
+       RETURNING id, name, email, phone, role, profile_picture, created_at`,
+      [newPicture, req.user.id]
+    );
+
+    // Remove the old uploaded picture after successful database update
+    if (oldPicture && oldPicture.startsWith("/uploads/profiles/")) {
+      const oldFilename = path.basename(oldPicture);
+      const oldFilePath = path.join(uploadDirectory, oldFilename);
+
+      await fs.unlink(oldFilePath).catch(() => {});
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile picture updated successfully",
+      user: result.rows[0]
+    });
+
+  } catch (error) {
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
+
     next(error);
   }
 };

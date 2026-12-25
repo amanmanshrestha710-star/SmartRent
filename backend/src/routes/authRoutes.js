@@ -5,7 +5,8 @@ import {
   register,
   login,
   getMe,
-  updateProfile
+  updateProfile,
+  updateProfilePicture
 } from "../controllers/authcontroller.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -17,7 +18,6 @@ import {
 
 const router = express.Router();
 
-// User registration with profile picture
 router.post(
   "/register",
   uploadProfilePicture,
@@ -25,13 +25,16 @@ router.post(
   register
 );
 
-// User login
 router.post("/login", login);
-
-// Get logged-in user's profile
 router.get("/me", protect, getMe);
-
-// Update logged-in user's profile
 router.put("/profile", protect, updateProfile);
+
+router.put(
+  "/profile-picture",
+  protect,
+  uploadProfilePicture,
+  validateProfilePicture,
+  updateProfilePicture
+);
 
 export default router;
