@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
@@ -37,9 +38,7 @@ export default function Login() {
     setErrors(validation);
     setMessage("");
 
-    if (Object.keys(validation).length > 0) {
-      return;
-    }
+    if (Object.keys(validation).length > 0) return;
 
     try {
       setLoading(true);
@@ -64,15 +63,13 @@ export default function Login() {
         throw new Error(data.message || "Login failed");
       }
 
-      if (!data.token) {
-        throw new Error("Login token was not received");
+      if (!data.token || !data.user) {
+        throw new Error("Login information was not received");
       }
 
-      // Clear any previous login token.
       localStorage.removeItem("token");
       sessionStorage.removeItem("token");
 
-      // Save token according to Remember me.
       if (form.remember) {
         localStorage.setItem("token", data.token);
       } else {
@@ -82,7 +79,7 @@ export default function Login() {
       setMessageType("success");
       setMessage("Login successful! Redirecting...");
 
-      navigate("/dashboard");
+      navigate(data.user.role === "admin" ? "/admin" : "/dashboard");
     } catch (error) {
       setMessageType("error");
       setMessage(error.message || "Unable to connect to the server.");

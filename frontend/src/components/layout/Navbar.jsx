@@ -29,6 +29,8 @@ function BookmarkIcon() {
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [userRole, setUserRole] = useState("");
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -37,6 +39,54 @@ export default function Navbar() {
     sessionStorage.getItem("token")
   );
 
+  // Get the current user's role
+  useEffect(() => {
+    const token =
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token");
+
+    if (!token) {
+      setUserRole("");
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchUserRole = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/auth/me",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to get user role");
+        }
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          setUserRole(data.user?.role || "");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setUserRole("");
+        }
+      }
+    };
+
+    fetchUserRole();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location.pathname, isLoggedIn]);
+
+  // Scroll to page sections
   useEffect(() => {
     if (location.hash) {
       const sectionId = location.hash.substring(1);
@@ -52,11 +102,16 @@ export default function Navbar() {
     }
   }, [location.pathname, location.hash]);
 
+  // Redirect users according to their role
+  const dashboardLink =
+    userRole === "admin" ? "/admin" : "/dashboard";
+
   const closeMenu = () => setOpen(false);
 
   const logout = () => {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
+    setUserRole("");
     setOpen(false);
     navigate("/login", { replace: true });
   };
@@ -112,12 +167,12 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {isLoggedIn ? (
             <>
-              <Link to="/dashboard" className={loginClass}>
+              <Link to={dashboardLink} className={loginClass}>
                 Dashboard
               </Link>
 
               <Link to="/profile" className={loginClass}>
-              My Profile
+                My Profile
               </Link>
 
               <button onClick={logout} className={registerClass}>
@@ -178,7 +233,7 @@ export default function Navbar() {
               {isLoggedIn ? (
                 <>
                   <Link
-                    to="/dashboard"
+                    to={dashboardLink}
                     onClick={closeMenu}
                     className={loginClass}
                   >
