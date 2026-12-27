@@ -1,3 +1,4 @@
+import API_URL from "../api/api";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -95,7 +96,7 @@ export default function Register() {
       formData.append("profilePicture", profilePicture);
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/register",
+        `${API_URL}/auth/register`,
         {
           method: "POST",
           body: formData

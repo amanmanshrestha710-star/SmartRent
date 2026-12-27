@@ -1,3 +1,4 @@
+import API_URL from "../../api/api";
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -55,7 +56,7 @@ export default function Navbar() {
     const fetchUserRole = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/auth/me",
+          `${API_URL}/auth/me`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

@@ -1,3 +1,4 @@
+import API_URL from "../api/api";
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -22,7 +23,7 @@ export default function Dashboard() {
     const fetchUser = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/auth/me",
+          `${API_URL}/auth/me`,
           {
             method: "GET",
             headers: {

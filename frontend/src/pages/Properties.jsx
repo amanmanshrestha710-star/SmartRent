@@ -1,3 +1,4 @@
+import API_URL from "../api/api";
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -85,10 +86,10 @@ export default function Properties() {
       setError("");
 
       const [userResponse, propertyResponse] = await Promise.all([
-        fetch("http://localhost:5000/api/auth/me", {
+        fetch(`${API_URL}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch("http://localhost:5000/api/properties", {
+        fetch(`${API_URL}/properties`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -228,8 +229,8 @@ const handleSubmit = async (event) => {
 
   try {
     const url = editingId
-      ? `http://localhost:5000/api/properties/${editingId}`
-      : "http://localhost:5000/api/properties";
+      ? `${API_URL}/properties/${editingId}`
+      : `${API_URL}/properties`;
 
     const formData = new FormData();
 
@@ -297,7 +298,7 @@ const handleSubmit = async (event) => {
       setMessage("");
 
       const response = await fetch(
-        `http://localhost:5000/api/properties/${id}`,
+        `${API_URL}/properties/${id}`,
         {
           method: "DELETE",
           headers: {
@@ -722,7 +723,7 @@ const handleSubmit = async (event) => {
                         property.image_url
                           ? property.image_url.startsWith("http")
                             ? property.image_url
-                            : `http://localhost:5000${property.image_url}`
+                            : `${API_URL.replace(/\/api$/, "")}${property.image_url}`
                           : propertyImages[index % propertyImages.length]
                     }
                       alt={property.title}

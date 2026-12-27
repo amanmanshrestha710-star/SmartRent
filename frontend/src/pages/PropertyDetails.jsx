@@ -1,3 +1,4 @@
+import API_URL from "../api/api";
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -32,7 +33,7 @@ export default function PropertyDetails() {
         setError("");
 
         const response = await fetch(
-          `http://localhost:5000/api/properties/${id}`,
+          `${API_URL}/properties/${id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -67,7 +68,7 @@ export default function PropertyDetails() {
         setFavouriteReady(false);
 
         const response = await fetch(
-          "http://localhost:5000/api/auth/me",
+          `${API_URL}/auth/me`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -167,7 +168,7 @@ export default function PropertyDetails() {
 const image = property.image_url
   ? property.image_url.startsWith("http")
     ? property.image_url
-    : `http://localhost:5000${property.image_url}`
+    : `${API_URL.replace(/\/api$/, "")}${property.image_url}`
   : propertyImages[
       (Number(property.id) - 1) % propertyImages.length
     ];

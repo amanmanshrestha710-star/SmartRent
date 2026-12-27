@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_URL = "http://localhost:5000";
+import API_URL from "../api/api";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -38,7 +38,7 @@ export default function Profile() {
 
     const fetchProfile = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/auth/me`, {
+        const response = await fetch(`${API_URL}/auth/me`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -140,7 +140,7 @@ export default function Profile() {
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_URL}/api/auth/profile`, {
+      const response = await fetch(`${API_URL}/auth/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -223,7 +223,7 @@ export default function Profile() {
       setSuccess("");
 
       const response = await fetch(
-        `${API_URL}/api/auth/profile-picture`,
+        `${API_URL}/auth/profile-picture`,
         {
           method: "PUT",
           headers: {
@@ -296,7 +296,7 @@ export default function Profile() {
     user.profile_picture
       ? user.profile_picture.startsWith("http")
         ? user.profile_picture
-        : `${API_URL}/${user.profile_picture.replace(/^\/+/, "")}`
+        : `${API_URL.replace(/\/api$/, "")}/${user.profile_picture.replace(/^\/+/, "")}`
       : null
   );
 

@@ -1,3 +1,4 @@
+import API_URL from "../api/api";
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -63,7 +64,7 @@ export default function MyFavourites() {
       setError("");
 
       const userResponse = await fetch(
-        "http://localhost:5000/api/auth/me",
+        `${API_URL}/auth/me`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -89,7 +90,7 @@ export default function MyFavourites() {
       );
 
       const propertyResponse = await fetch(
-        "http://localhost:5000/api/properties",
+        `${API_URL}/properties`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
