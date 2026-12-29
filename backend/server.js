@@ -15,6 +15,7 @@ import authRoutes from "./src/routes/authRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
+import messageRoutes from "./src/routes/messageRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -50,6 +51,8 @@ app.use("/api/auth", authRoutes);
 // Admin user management routes
 app.use("/api/admin", adminRoutes);
 
+// Tenant and landlord messaging routes
+app.use("/api/messages", messageRoutes);
 
 // Error handling middleware
 app.use(notFound);
