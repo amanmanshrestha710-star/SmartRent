@@ -61,7 +61,9 @@ export const protect = (req, res, next) => {
       headerObject.alg !== "HS256" ||
       !signMatches(`${header}.${payload}`, signature) ||
       !Number.isInteger(payloadObject.id) ||
-      (payloadObject.exp && payloadObject.exp * 1000 < Date.now())
+      payloadObject.id <= 0 ||
+      !Number.isInteger(payloadObject.exp) ||
+      payloadObject.exp * 1000 <= Date.now()
     ) {
       throw new Error("Invalid token");
     }
