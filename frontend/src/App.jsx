@@ -1,4 +1,4 @@
-
+﻿
 import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import Home from "./pages/Home";
@@ -12,6 +12,7 @@ import MyFavourites from "./pages/MyFavourites";
 import NotFound from "./pages/NotFound";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
+import Messages from "./pages/Messages";
 
 function ProtectedRoute({ children }) {
   const token =
@@ -93,6 +94,14 @@ export default function App() {
             <ProtectedRoute>
               <Profile />
             </ProtectedRoute>
+          }
+        />
+  <Route
+      path="/messages"
+      element={
+           <ProtectedRoute>
+            <Messages />
+           </ProtectedRoute>
           }
         />
 

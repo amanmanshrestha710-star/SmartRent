@@ -1,4 +1,4 @@
-import API_URL from "../../api/api";
+﻿import API_URL from "../../api/api";
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -162,6 +162,11 @@ export default function Navbar() {
               My Favourites
             </Link>
           )}
+	  {isLoggedIn && ["tenant", "landlord"].includes(userRole) && (
+            <Link to="/messages" className={linkClass}>
+              Messages
+            </Link>
+          )}
         </nav>
 
         {/* Desktop account buttons */}
@@ -230,6 +235,15 @@ export default function Navbar() {
               </Link>
             )}
 
+            {isLoggedIn && ["tenant", "landlord"].includes(userRole) && (
+              <Link
+                to="/messages"
+                onClick={closeMenu}
+                className={linkClass}
+              >
+                Messages
+              </Link>
+            )}
             <div className="flex flex-wrap gap-3 border-t border-[#E4E7DC] pt-4">
               {isLoggedIn ? (
                 <>

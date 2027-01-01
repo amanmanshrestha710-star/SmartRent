@@ -1,7 +1,8 @@
+﻿
 import API_URL from "../api/api";
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 const propertyImages = [
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200",
@@ -12,6 +13,11 @@ const propertyImages = [
 
 export default function PropertyDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [userRole, setUserRole] = useState("");
+  const [contacting, setContacting] = useState(false);
+  const [contactError, setContactError] = useState("");
 
   const token =
     localStorage.getItem("token") ||
@@ -83,7 +89,9 @@ export default function PropertyDetails() {
         }
 
         const currentUserId = userData.user.id;
+
         setUserId(currentUserId);
+        setUserRole(userData.user.role);
 
         const savedFavourites = JSON.parse(
           localStorage.getItem(
@@ -134,6 +142,47 @@ export default function PropertyDetails() {
     setIsFavourite(updatedFavourites.includes(propertyId));
   };
 
+  // Contact the landlord about this property
+  const contactLandlord = async () => {
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      setContacting(true);
+      setContactError("");
+
+      const response = await fetch(
+        `${API_URL}/messages`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            property_id: property.id,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to contact the landlord."
+        );
+      }
+
+      navigate("/messages");
+    } catch (err) {
+      setContactError(err.message);
+    } finally {
+      setContacting(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-[#F7F5ED]">
@@ -165,13 +214,19 @@ export default function PropertyDetails() {
     );
   }
 
-const image = property.image_url
-  ? property.image_url.startsWith("http")
-    ? property.image_url
-    : `${API_URL.replace(/\/api$/, "")}${property.image_url}`
-  : propertyImages[
-      (Number(property.id) - 1) % propertyImages.length
-    ];
+  const image = property.image_url
+    ? property.image_url.startsWith("http")
+      ? property.image_url
+      : `${API_URL.replace(/\/api$/, "")}${property.image_url}`
+    : propertyImages[
+        (Number(property.id) - 1) % propertyImages.length
+      ];
+
+  const canContactLandlord =
+    userRole === "tenant" &&
+    Number(property.owner_id) !== Number(userId) &&
+    property.available !== false &&
+    property.available !== "false";
 
   return (
     <section className="min-h-screen bg-[#F7F5ED] px-5 py-10 sm:px-8 lg:px-12">
@@ -180,7 +235,7 @@ const image = property.image_url
           to="/properties"
           className="font-semibold text-[#557665] transition hover:text-[#173F35]"
         >
-          ← Back to Properties
+          â† Back to Properties
         </Link>
 
         <div className="mt-7 overflow-hidden rounded-3xl border border-[#E4E7DC] bg-white shadow-sm">
@@ -293,6 +348,36 @@ const image = property.image_url
               </p>
             </div>
 
+            {/* Contact Landlord button */}
+            {canContactLandlord && (
+              <div className="mt-8 border-t border-[#EDF0E9] pt-8">
+                <h2 className="text-xl font-bold text-[#173F35]">
+                  Interested in this property?
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-[#748176]">
+                  Contact the landlord to ask questions or arrange a property viewing.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={contactLandlord}
+                  disabled={contacting}
+                  className="mt-5 rounded-xl bg-[#173F35] px-7 py-3 font-semibold text-white transition hover:bg-[#315E4B] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {contacting
+                    ? "Opening conversation..."
+                    : "Contact Landlord"}
+                </button>
+
+                {contactError && (
+                  <p className="mt-3 text-sm font-medium text-red-600">
+                    {contactError}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="mt-9">
               <Link
                 to="/properties"
@@ -305,7 +390,7 @@ const image = property.image_url
         </div>
 
         <footer className="mt-12 border-t border-[#E1E4D9] pt-6 text-center text-sm text-[#879087]">
-          © {new Date().getFullYear()} Smart Rent. All rights reserved.
+          Â© {new Date().getFullYear()} Smart Rent. All rights reserved.
         </footer>
       </div>
     </section>
