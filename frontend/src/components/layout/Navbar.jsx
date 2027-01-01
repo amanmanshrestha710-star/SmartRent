@@ -1,4 +1,5 @@
-﻿import API_URL from "../../api/api";
+﻿
+import API_URL from "../../api/api";
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -31,6 +32,7 @@ function BookmarkIcon() {
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [userRole, setUserRole] = useState("");
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,6 +50,7 @@ export default function Navbar() {
 
     if (!token) {
       setUserRole("");
+      setUnreadCount(0);
       return;
     }
 
@@ -87,6 +90,76 @@ export default function Navbar() {
     };
   }, [location.pathname, isLoggedIn]);
 
+  // Fetch unread message count
+  useEffect(() => {
+    if (
+      !isLoggedIn ||
+      !["tenant", "landlord"].includes(userRole)
+    ) {
+      setUnreadCount(0);
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchUnreadMessages = async () => {
+      try {
+        const token =
+          localStorage.getItem("token") ||
+          sessionStorage.getItem("token");
+
+        if (!token) {
+          setUnreadCount(0);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_URL}/messages`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch unread messages.");
+        }
+
+        const data = await response.json();
+
+        const conversations =
+          data.data || data.conversations || [];
+
+        const totalUnread = conversations.reduce(
+          (total, conversation) =>
+            total + Number(conversation.unread_count || 0),
+          0
+        );
+
+        if (!cancelled) {
+          setUnreadCount(totalUnread);
+        }
+      } catch (error) {
+        console.error(
+          "Unable to fetch unread message count:",
+          error
+        );
+      }
+    };
+
+    fetchUnreadMessages();
+
+    // Check for new messages every 10 seconds
+    const interval = setInterval(fetchUnreadMessages, 10000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [isLoggedIn, userRole, location.pathname]);
+
   // Scroll to page sections
   useEffect(() => {
     if (location.hash) {
@@ -113,6 +186,7 @@ export default function Navbar() {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
     setUserRole("");
+    setUnreadCount(0);
     setOpen(false);
     navigate("/login", { replace: true });
   };
@@ -125,6 +199,23 @@ export default function Navbar() {
 
   const registerClass =
     "rounded-xl bg-[#173F35] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315E4B]";
+
+  // Messages link with unread badge
+  const MessagesLink = ({ mobile = false }) => (
+    <Link
+      to="/messages"
+      onClick={mobile ? closeMenu : undefined}
+      className={`${linkClass} flex items-center gap-2`}
+    >
+      Messages
+
+      {unreadCount > 0 && (
+        <span className="flex min-w-5 h-5 items-center justify-center rounded-full bg-[#173F35] px-1.5 text-xs font-bold text-white">
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </span>
+      )}
+    </Link>
+  );
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#E4E7DC] bg-white/95 backdrop-blur">
@@ -162,11 +253,11 @@ export default function Navbar() {
               My Favourites
             </Link>
           )}
-	  {isLoggedIn && ["tenant", "landlord"].includes(userRole) && (
-            <Link to="/messages" className={linkClass}>
-              Messages
-            </Link>
-          )}
+
+          {isLoggedIn &&
+            ["tenant", "landlord"].includes(userRole) && (
+              <MessagesLink />
+            )}
         </nav>
 
         {/* Desktop account buttons */}
@@ -235,15 +326,11 @@ export default function Navbar() {
               </Link>
             )}
 
-            {isLoggedIn && ["tenant", "landlord"].includes(userRole) && (
-              <Link
-                to="/messages"
-                onClick={closeMenu}
-                className={linkClass}
-              >
-                Messages
-              </Link>
-            )}
+            {isLoggedIn &&
+              ["tenant", "landlord"].includes(userRole) && (
+                <MessagesLink mobile />
+              )}
+
             <div className="flex flex-wrap gap-3 border-t border-[#E4E7DC] pt-4">
               {isLoggedIn ? (
                 <>
