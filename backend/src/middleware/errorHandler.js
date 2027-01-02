@@ -1,5 +1,10 @@
+
 const errorHandler = (err, req, res, next) => {
-  console.error(err);
+  console.error("Backend Error:", err.message);
+
+  if (process.env.NODE_ENV !== "production") {
+    console.error(err.stack);
+  }
 
   if (err.name === "MulterError") {
     const statusCode =
