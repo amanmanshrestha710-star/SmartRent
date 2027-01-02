@@ -9,34 +9,31 @@ import { fileTypeFromFile } from "file-type";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const uploadDirectory = path.resolve(
-  __dirname,
-  "../../uploads/profiles"
-);
-
-fs.mkdirSync(uploadDirectory, { recursive: true });
-
+// Allowed image formats
 const allowedTypes = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp"
 };
 
-const storage = multer.diskStorage({
-  destination: (req, file, callback) => {
-    callback(null, uploadDirectory);
-  },
+// Upload directories
+export const uploadDirectory = path.resolve(
+  __dirname,
+  "../../uploads/profiles"
+);
 
-  filename: (req, file, callback) => {
-    callback(
-      null,
-      `profile-${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`
-    );
-  }
-});
+export const propertyUploadDirectory = path.resolve(
+  __dirname,
+  "../../uploads/properties"
+);
 
+// Create upload directories if they do not exist
+fs.mkdirSync(uploadDirectory, { recursive: true });
+fs.mkdirSync(propertyUploadDirectory, { recursive: true });
+
+// Validate the uploaded file's MIME type
 const fileFilter = (req, file, callback) => {
-  if (!Object.keys(allowedTypes).includes(file.mimetype)) {
+  if (!Object.prototype.hasOwnProperty.call(allowedTypes, file.mimetype)) {
     return callback(
       new Error("Only JPG, PNG and WEBP images are allowed")
     );
@@ -45,164 +42,110 @@ const fileFilter = (req, file, callback) => {
   callback(null, true);
 };
 
-const upload = multer({
-  storage,
-  fileFilter,
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-    files: 1
-  }
-});
+// Reusable image upload middleware
+const createImageUpload = (directory, prefix, fieldName) => {
+  const storage = multer.diskStorage({
+    destination: (req, file, callback) => {
+      callback(null, directory);
+    },
 
-export const uploadProfilePicture = upload.single("profilePicture");
-
-export const validateProfilePicture = async (req, res, next) => {
-  if (!req.file) {
-    return next();
-  }
-
-  try {
-    const detectedType = await fileTypeFromFile(req.file.path);
-
-    if (
-      !detectedType ||
-      !Object.prototype.hasOwnProperty.call(
-        allowedTypes,
-        detectedType.mime
-      )
-    ) {
-      fs.unlinkSync(req.file.path);
-
-      return res.status(400).json({
-        success: false,
-        message: "Uploaded file is not a valid JPG, PNG or WEBP image"
-      });
-    }
-
-    const correctExtension = allowedTypes[detectedType.mime];
-
-    if (path.extname(req.file.filename) !== correctExtension) {
-      const correctedFilename = `${path.basename(
-        req.file.filename,
-        path.extname(req.file.filename)
-      )}${correctExtension}`;
-
-      const correctedPath = path.join(
-        uploadDirectory,
-        correctedFilename
+    filename: (req, file, callback) => {
+      callback(
+        null,
+        `${prefix}-${crypto.randomUUID()}${path.extname(
+          file.originalname
+        ).toLowerCase()}`
       );
-
-      fs.renameSync(req.file.path, correctedPath);
-
-      req.file.filename = correctedFilename;
-      req.file.path = correctedPath;
     }
+  });
 
-    next();
-  } catch (error) {
-    if (fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
+  const upload = multer({
+    storage,
+    fileFilter,
+    limits: {
+      fileSize: 5 * 1024 * 1024,
+      files: 1
     }
+  });
 
-    next(error);
-  }
+  return upload.single(fieldName);
 };
 
+// Verify actual file content and correct its extension
+const createImageValidator = (directory) => {
+  return async (req, res, next) => {
+    if (!req.file) {
+      return next();
+    }
 
-// ==========================================
-// PROPERTY IMAGE UPLOAD
-// ==========================================
+    try {
+      const detectedType = await fileTypeFromFile(req.file.path);
 
-export const propertyUploadDirectory = path.resolve(
-  __dirname,
-  "../../uploads/properties"
+      if (
+        !detectedType ||
+        !Object.prototype.hasOwnProperty.call(
+          allowedTypes,
+          detectedType.mime
+        )
+      ) {
+        fs.unlinkSync(req.file.path);
+
+        return res.status(400).json({
+          success: false,
+          message:
+            "Uploaded file is not a valid JPG, PNG or WEBP image"
+        });
+      }
+
+      const correctExtension = allowedTypes[detectedType.mime];
+      const currentExtension = path.extname(req.file.filename);
+
+      // Correct the extension if it does not match the actual image
+      if (currentExtension !== correctExtension) {
+        const correctedFilename =
+          `${path.basename(
+            req.file.filename,
+            currentExtension
+          )}${correctExtension}`;
+
+        const correctedPath = path.join(
+          directory,
+          correctedFilename
+        );
+
+        fs.renameSync(req.file.path, correctedPath);
+
+        req.file.filename = correctedFilename;
+        req.file.path = correctedPath;
+      }
+
+      next();
+    } catch (error) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+
+      next(error);
+    }
+  };
+};
+
+// Profile picture upload
+export const uploadProfilePicture = createImageUpload(
+  uploadDirectory,
+  "profile",
+  "profilePicture"
 );
 
-fs.mkdirSync(propertyUploadDirectory, { recursive: true });
+export const validateProfilePicture =
+  createImageValidator(uploadDirectory);
 
-const propertyStorage = multer.diskStorage({
-  destination: (req, file, callback) => {
-    callback(null, propertyUploadDirectory);
-  },
+// Property image upload
+export const uploadPropertyImage = createImageUpload(
+  propertyUploadDirectory,
+  "property",
+  "propertyImage"
+);
 
-  filename: (req, file, callback) => {
-    callback(
-      null,
-      `property-${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`
-    );
-  }
-});
-
-const propertyUpload = multer({
-  storage: propertyStorage,
-
-  fileFilter: (req, file, callback) => {
-    if (!Object.keys(allowedTypes).includes(file.mimetype)) {
-      return callback(
-        new Error("Only JPG, PNG and WEBP images are allowed")
-      );
-    }
-
-    callback(null, true);
-  },
-
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-    files: 1
-  }
-});
-
-export const uploadPropertyImage = propertyUpload.single("propertyImage");
-
-export const validatePropertyImage = async (req, res, next) => {
-  if (!req.file) {
-    return next();
-  }
-
-  try {
-    const detectedType = await fileTypeFromFile(req.file.path);
-
-    if (
-      !detectedType ||
-      !Object.prototype.hasOwnProperty.call(
-        allowedTypes,
-        detectedType.mime
-      )
-    ) {
-      fs.unlinkSync(req.file.path);
-
-      return res.status(400).json({
-        success: false,
-        message: "Uploaded file is not a valid JPG, PNG or WEBP image"
-      });
-    }
-
-    const correctExtension = allowedTypes[detectedType.mime];
-
-    if (path.extname(req.file.filename) !== correctExtension) {
-      const correctedFilename =
-        `${path.basename(
-          req.file.filename,
-          path.extname(req.file.filename)
-        )}${correctExtension}`;
-
-      const correctedPath = path.join(
-        propertyUploadDirectory,
-        correctedFilename
-      );
-
-      fs.renameSync(req.file.path, correctedPath);
-
-      req.file.filename = correctedFilename;
-      req.file.path = correctedPath;
-    }
-
-    next();
-  } catch (error) {
-    if (fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
-
-    next(error);
-  }
-};
+export const validatePropertyImage =
+  createImageValidator(propertyUploadDirectory);
