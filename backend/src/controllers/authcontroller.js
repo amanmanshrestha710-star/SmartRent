@@ -1,4 +1,4 @@
-
+import { createToken } from "../utils/token.js";
 import crypto from "crypto";
 import fs from "fs/promises";
 import { promisify } from "util";
@@ -35,34 +35,6 @@ const verifyPassword = async (password, storedPassword) => {
   );
 };
 
-const createToken = (user) => {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
-    throw new Error("JWT_SECRET is not configured");
-  }
-
-  const header = Buffer.from(
-    JSON.stringify({ alg: "HS256", typ: "JWT" })
-  ).toString("base64url");
-
-  const payload = Buffer.from(
-    JSON.stringify({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24
-    })
-  ).toString("base64url");
-
-  const signature = crypto
-    .createHmac("sha256", secret)
-    .update(`${header}.${payload}`)
-    .digest("base64url");
-
-  return `${header}.${payload}.${signature}`;
-};
 
 // Register a new tenant with a required profile picture
 export const register = async (req, res, next) => {
