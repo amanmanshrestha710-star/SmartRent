@@ -38,8 +38,7 @@ const verifyPassword = async (password, storedPassword) => {
 
 // Register a new tenant with a required profile picture
 export const register = async (req, res, next) => {
-  try { console.log("Registration body:", req.body);
-        console.log("Uploaded file:", req.file);
+  try {
     const { name, email, phone, password } = req.body;
 
     if (
